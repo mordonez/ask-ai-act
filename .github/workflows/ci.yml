@@ -1,0 +1,14 @@
+# CI del Estándar: la misma comprobación que `just verify`, en push a main y en cada PR.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  estandar:
+    uses: mordonez/obrador-estandar/.github/workflows/estandar.yml@v0.6.2

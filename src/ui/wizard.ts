@@ -1,13 +1,8 @@
 import { buildActionPlan } from "../rules/actionPlan";
 import { classify } from "../rules/classify";
 import { buildCsv } from "../rules/exportCsv";
-import {
-  CORE_QUESTIONS,
-  FILTER_6_3_QUESTIONS,
-  ROLE_LABELS,
-  TRANSPARENCY_QUESTIONS,
-} from "../rules/questions";
 import type { Role } from "../rules/questions";
+import { CORE_QUESTIONS, FILTER_6_3_QUESTIONS, ROLE_LABELS, TRANSPARENCY_QUESTIONS } from "../rules/questions";
 import { GENERAL_RESOURCES } from "../rules/resources";
 import type {
   Answer,
@@ -17,8 +12,8 @@ import type {
   QuestionExamples,
   QuestionLink,
 } from "../rules/types";
-import { addToHistory, clearProgress, loadHistory, loadProgress, saveProgress } from "./storage";
 import type { HistoryEntry } from "./storage";
+import { addToHistory, clearProgress, loadHistory, loadProgress, saveProgress } from "./storage";
 
 /**
  * Wizard mínimo: pinta la siguiente pregunta que `classify()` diga

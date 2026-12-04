@@ -1,6 +1,7 @@
 # Guía 6 — Supervisión humana
 
 ## En una frase
+
 Obliga a que un sistema de IA de alto riesgo esté diseñado y gobernado de forma que una persona concreta, formada y con autoridad real, pueda entender lo que hace, decidir no usarlo y pararlo en cualquier momento — y a que esa capacidad no sea decorativa.
 
 ## Qué dice de verdad

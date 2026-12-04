@@ -46,7 +46,9 @@ export const Q_EXCLUSION_MILITAR: Question = {
     ],
   },
   legalRef: "art. 2.3",
-  links: [{ label: "Texto del artículo 2 — ámbito de aplicación", url: "https://artificialintelligenceact.eu/article/2/" }],
+  links: [
+    { label: "Texto del artículo 2 — ámbito de aplicación", url: "https://artificialintelligenceact.eu/article/2/" },
+  ],
 };
 
 export const Q_EXCLUSION_INVESTIGACION_DESARROLLO: Question = {
@@ -63,7 +65,9 @@ export const Q_EXCLUSION_INVESTIGACION_DESARROLLO: Question = {
     ],
   },
   legalRef: "art. 2.6 / 2.8",
-  links: [{ label: "Texto del artículo 2 — ámbito de aplicación", url: "https://artificialintelligenceact.eu/article/2/" }],
+  links: [
+    { label: "Texto del artículo 2 — ámbito de aplicación", url: "https://artificialintelligenceact.eu/article/2/" },
+  ],
 };
 
 export const Q_EXCLUSION_USO_PERSONAL: Question = {
@@ -80,7 +84,9 @@ export const Q_EXCLUSION_USO_PERSONAL: Question = {
     ],
   },
   legalRef: "art. 2.10",
-  links: [{ label: "Texto del artículo 2 — ámbito de aplicación", url: "https://artificialintelligenceact.eu/article/2/" }],
+  links: [
+    { label: "Texto del artículo 2 — ámbito de aplicación", url: "https://artificialintelligenceact.eu/article/2/" },
+  ],
 };
 
 export const Q_ES_CODIGO_ABIERTO: Question = {
@@ -97,7 +103,9 @@ export const Q_ES_CODIGO_ABIERTO: Question = {
     ],
   },
   legalRef: "art. 2.12",
-  links: [{ label: "Texto del artículo 2 — ámbito de aplicación", url: "https://artificialintelligenceact.eu/article/2/" }],
+  links: [
+    { label: "Texto del artículo 2 — ámbito de aplicación", url: "https://artificialintelligenceact.eu/article/2/" },
+  ],
 };
 
 /** Las 4 preguntas del art. 2, en el orden en que se recorren — primero las 3 exclusiones absolutas, luego código abierto. */
@@ -153,7 +161,9 @@ export const Q_PROHIBIDO_MANIPULACION: Question = {
     ],
   },
   legalRef: "art. 5.1.a",
-  links: [{ label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" }],
+  links: [
+    { label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" },
+  ],
 };
 
 export const Q_PROHIBIDO_VULNERABILIDADES: Question = {
@@ -170,7 +180,9 @@ export const Q_PROHIBIDO_VULNERABILIDADES: Question = {
     ],
   },
   legalRef: "art. 5.1.b",
-  links: [{ label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" }],
+  links: [
+    { label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" },
+  ],
 };
 
 export const Q_PROHIBIDO_SCORING_SOCIAL: Question = {
@@ -187,7 +199,9 @@ export const Q_PROHIBIDO_SCORING_SOCIAL: Question = {
     ],
   },
   legalRef: "art. 5.1.c",
-  links: [{ label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" }],
+  links: [
+    { label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" },
+  ],
 };
 
 export const Q_PROHIBIDO_PREDICCION_DELICTIVA: Question = {
@@ -204,7 +218,9 @@ export const Q_PROHIBIDO_PREDICCION_DELICTIVA: Question = {
     ],
   },
   legalRef: "art. 5.1.d",
-  links: [{ label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" }],
+  links: [
+    { label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" },
+  ],
 };
 
 export const Q_PROHIBIDO_RECONOCIMIENTO_FACIAL: Question = {
@@ -221,7 +237,9 @@ export const Q_PROHIBIDO_RECONOCIMIENTO_FACIAL: Question = {
     ],
   },
   legalRef: "art. 5.1.e",
-  links: [{ label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" }],
+  links: [
+    { label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" },
+  ],
 };
 
 export const Q_PROHIBIDO_INFERENCIA_EMOCIONAL: Question = {
@@ -238,7 +256,9 @@ export const Q_PROHIBIDO_INFERENCIA_EMOCIONAL: Question = {
     ],
   },
   legalRef: "art. 5.1.f",
-  links: [{ label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" }],
+  links: [
+    { label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" },
+  ],
 };
 
 export const Q_PROHIBIDO_CATEGORIZACION_BIOMETRICA: Question = {
@@ -255,7 +275,9 @@ export const Q_PROHIBIDO_CATEGORIZACION_BIOMETRICA: Question = {
     ],
   },
   legalRef: "art. 5.1.g",
-  links: [{ label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" }],
+  links: [
+    { label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" },
+  ],
 };
 
 export const Q_PROHIBIDO_BIOMETRIA_REMOTA_TIEMPO_REAL: Question = {
@@ -268,11 +290,13 @@ export const Q_PROHIBIDO_BIOMETRIA_REMOTA_TIEMPO_REAL: Question = {
     ],
     no: [
       "Control de acceso biométrico en la entrada de una oficina privada.",
-      "Identificación biométrica diferida (horas o días después, no en directo) para investigar un delito grave: no la cubre este artículo por no ser \"en tiempo real\" — cae, en su caso, bajo el Anexo III como sistema de alto riesgo, no bajo una excepción del art. 5.",
+      'Identificación biométrica diferida (horas o días después, no en directo) para investigar un delito grave: no la cubre este artículo por no ser "en tiempo real" — cae, en su caso, bajo el Anexo III como sistema de alto riesgo, no bajo una excepción del art. 5.',
     ],
   },
   legalRef: "art. 5.1.h",
-  links: [{ label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" }],
+  links: [
+    { label: "Texto del artículo 5 — prácticas prohibidas", url: "https://artificialintelligenceact.eu/article/5/" },
+  ],
 };
 
 export const Q_PROHIBIDO_CONTENIDO_INTIMO: Question = {
@@ -280,7 +304,7 @@ export const Q_PROHIBIDO_CONTENIDO_INTIMO: Question = {
   text: "¿El sistema genera o manipula contenido íntimo no consentido de una persona real, o material de abuso sexual infantil?",
   examples: {
     si: [
-      "Una aplicación de \"desnudo\" generado a partir de la fotografía de una persona real sin su consentimiento. Prohibido desde el 2 de diciembre de 2026.",
+      'Una aplicación de "desnudo" generado a partir de la fotografía de una persona real sin su consentimiento. Prohibido desde el 2 de diciembre de 2026.',
       "Crear un vídeo íntimo falso de una persona real y difundirlo sin su consentimiento.",
     ],
     no: ["Generar una imagen de una persona completamente ficticia, sin base en ninguna persona real."],
@@ -343,7 +367,9 @@ export const Q_GPAI_RIESGO_SISTEMICO: Question = {
     ],
   },
   legalRef: "art. 51",
-  links: [{ label: "Texto del artículo 51 — riesgo sistémico", url: "https://artificialintelligenceact.eu/article/51/" }],
+  links: [
+    { label: "Texto del artículo 51 — riesgo sistémico", url: "https://artificialintelligenceact.eu/article/51/" },
+  ],
 };
 
 export const Q_ANEXO_I_O_III: Question = {
@@ -380,7 +406,9 @@ export const Q_PERFILADO: Question = {
     ],
   },
   legalRef: "art. 6.3, párrafo final",
-  links: [{ label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" }],
+  links: [
+    { label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" },
+  ],
 };
 
 export const Q_INFLUYE_MATERIALMENTE: Question = {
@@ -397,7 +425,9 @@ export const Q_INFLUYE_MATERIALMENTE: Question = {
     ],
   },
   legalRef: "art. 6.3",
-  links: [{ label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" }],
+  links: [
+    { label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" },
+  ],
 };
 
 export const Q_TAREA_LIMITADA: Question = {
@@ -414,7 +444,9 @@ export const Q_TAREA_LIMITADA: Question = {
     ],
   },
   legalRef: "art. 6.3.a",
-  links: [{ label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" }],
+  links: [
+    { label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" },
+  ],
 };
 
 export const Q_MEJORA_TRABAJO_HUMANO: Question = {
@@ -431,7 +463,9 @@ export const Q_MEJORA_TRABAJO_HUMANO: Question = {
     ],
   },
   legalRef: "art. 6.3.b",
-  links: [{ label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" }],
+  links: [
+    { label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" },
+  ],
 };
 
 export const Q_DETECTA_PATRONES: Question = {
@@ -448,7 +482,9 @@ export const Q_DETECTA_PATRONES: Question = {
     ],
   },
   legalRef: "art. 6.3.c",
-  links: [{ label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" }],
+  links: [
+    { label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" },
+  ],
 };
 
 export const Q_TAREA_PREPARATORIA: Question = {
@@ -465,7 +501,9 @@ export const Q_TAREA_PREPARATORIA: Question = {
     ],
   },
   legalRef: "art. 6.3.d",
-  links: [{ label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" }],
+  links: [
+    { label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" },
+  ],
 };
 
 /**
@@ -600,7 +638,7 @@ export const Q_REVISION_EDITORIAL: Question = {
     ],
     no: [
       "Se publica automáticamente, o la única revisión es corregir ortografía/gramática — eso NO cuenta como revisión editorial a estos efectos.",
-      "\"Revisar\" significa solo pasar el corrector ortográfico antes de publicar automáticamente.",
+      '"Revisar" significa solo pasar el corrector ortográfico antes de publicar automáticamente.',
     ],
   },
   legalRef: "art. 50.4",
@@ -670,12 +708,7 @@ export const TRANSPARENCY_QUESTIONS: Question[] = [
 ];
 
 export const ROLE_QUESTION_ID = "rol_organizacion";
-export type Role =
-  | "proveedor"
-  | "responsable_despliegue"
-  | "importador"
-  | "distribuidor"
-  | "representante_autorizado";
+export type Role = "proveedor" | "responsable_despliegue" | "importador" | "distribuidor" | "representante_autorizado";
 
 export const ROLE_LABELS: Record<Role, string> = {
   proveedor: "Proveedor — lo desarrolla y lo comercializa o pone en servicio bajo su marca",

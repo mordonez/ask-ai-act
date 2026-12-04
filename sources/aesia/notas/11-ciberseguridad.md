@@ -1,6 +1,7 @@
 # Guía 11 — Empresas desarrollando cumplimiento de requisitos: Ciberseguridad
 
 ## En una frase
+
 Obliga a aplicar una metodología de gestión de riesgos de seguridad de la información clásica (inventario de activos y actores → identificación de amenazas/vulnerabilidades → controles → revisión periódica) extendida con las amenazas propias de IA — envenenamiento de datos, ataques adversarios (evasión, inversión, extracción) y explotación de defectos del modelo — a sistemas de alto riesgo desde TRL 6 en adelante.
 
 ## Qué dice de verdad
@@ -10,6 +11,7 @@ La guía desarrolla el art. 15.1 y 15.5 del Reglamento y estructura su enfoque e
 El corazón metodológico (4.2.1) es notablemente ISO 27005 aplicado literalmente: inventariar **activos** (datos de entrenamiento/prueba/validación, modelo, librerías, entornos, artefactos, documentación) y **actores** (científicos de datos, ingenieros ML, administradores de sistema, personal comercial — incluyendo terceros internos con permisos inadecuados como superficie de riesgo), construir una matriz de relación activo-actor, desarrollar un **modelo de amenazas riguroso con esquema RACI** por cada tríada actor/activo/vulnerabilidad, y sobre eso definir controles con revisión periódica. Recomienda RBAC con principio de mínimo privilegio, MFA, rotación de credenciales, revocación inmediata al causar baja, e integración con gestores de identidad corporativos (Active Directory).
 
 Las amenazas específicas de IA se tipifican con mucho detalle técnico:
+
 - **Envenenamiento de datos** (data poisoning): introducción de datos maliciosos en el entrenamiento para insertar puertas traseras o sesgar el aprendizaje; ocurre en fase de entrenamiento aunque sus efectos se manifiestan en inferencia. Controles: bagging/boosting/algoritmo TRIM para robustecer el modelo, control de versiones de datos, cifrado en tránsito y reposo, técnica STRIP (perturbación controlada para detectar disparadores/troyanos), saneado de outliers (Z-score, Local Outlier Factor, Isolation Forest) con diagnóstico previo para no eliminar datos válidos extremos, RONI/tRONI para medir impacto de nuevos datos en reentrenos, y protección contra Label Flipping vía k-NN.
 - **Envenenamiento de modelos**: variante que manipula directamente los parámetros del modelo, típica en aprendizaje federado distribuido, sin tocar los datos de entrenamiento.
 - **Ataques de evasión** (adversarial examples): entradas diseñadas en inferencia para forzar una predicción errónea (clasificación errónea global, dirigida a origen/objetivo, aleatoria, o reducción de confianza). Controles: aleatorización de entradas, regularización del gradiente, destilación defensiva, entrenamiento con ejemplos adversarios conocidos, HCNN (Highly Confident Near Neighbor) y Attribution-driven Causal Analysis, feature squeezing/denoising, detección Out-of-Domain, subredes de detección de adversarios entrenadas aparte del modelo principal, y herramientas open-source como Adversarial Robustness Toolbox (IBM) o Foolbox.

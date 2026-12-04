@@ -1,9 +1,11 @@
 # Guía 2 — Guía práctica y ejemplos para entender el Reglamento de Inteligencia Artificial
 
 ## En una frase
+
 Fija cinco casos de uso hipotéticos de alto riesgo y un glosario de 24 definiciones del artículo 3 del Reglamento con ejemplos aplicados a esos casos, para que el lector tenga un vocabulario común y ejemplos concretos antes de entrar en las 15 guías técnicas especializadas.
 
 ## Qué dice de verdad
+
 El documento tiene dos bloques sustantivos claramente diferenciados. El primero (sección 2) presenta **cinco sistemas de IA hipotéticos, todos de alto riesgo**, cada uno con una ficha estandarizada (Título, Descripción, Responsables del despliegue potenciales, Anexo del RIA, Apartado, Subapartado):
 
 1. **Asistencia al trabajo (identificación biométrica)**: cámaras/sensores biométricos que registran entrada y salida sin participación activa del empleado; el uso previsto es controlar el tiempo trabajado, no solo identificar. Anexo III, apartado 1.a (sistemas de identificación biométrica remota).
@@ -21,18 +23,23 @@ El tercer bloque (sección 4) no es técnico sino contextual/institucional: expl
 Estructura lógica para diagrama: es una tabla de mapeo simple — 5 casos de uso × (Anexo, apartado, subapartado, responsable del despliegue) en la sección 2; y una tabla de mapeo obligación-artículo-guía en la sección 4.2. No hay árbol de decisión propio aquí (ese está en la Guía 1); esta guía es más bien un banco de ejemplos "de consulta cruzada".
 
 ## De dónde viene esto (marcos previos)
+
 Metodológicamente, esto reproduce la práctica habitual en formación regulatoria y consultoría de compliance de construir "casos de estudio" o "personas/escenarios" recurrentes para enseñar un marco legal complejo — una técnica pedagógica estándar en cursos de RGPD, PCI-DSS o ISO 27001, no específica de IA. La estructura de ficha por caso de uso (título / descripción / responsables potenciales / referencia normativa) recuerda a las fichas de tratamiento de datos (Registro de Actividades de Tratamiento, art. 30 RGPD) que las organizaciones ya llevan por obligación desde 2018 — de hecho la guía reutiliza el mismo patrón de datos "personales/familiares/de renta" en el ejemplo de ayudas sociales, apoyándose implícitamente en la cultura de inventario de datos que el RGPD instaló. El glosario con ejemplos aplicados es también el modelo típico de una guía de aplicación de norma técnica (piénsese en las guías explicativas que ISO o CEN publican junto a sus normas armonizadas). El caso del producto sanitario (bomba de insulina) conecta explícitamente con el Reglamento (UE) 2017/745 de productos sanitarios, reforzando el mismo mensaje de la Guía 1: la vía Anexo I reutiliza marcos de certificación de producto preexistentes en sanidad, sin inventar nada nuevo salvo el "extra" de la capa de IA sobre el producto sanitario ya regulado.
 
 ## Lo que aporta de nuevo
+
 Lo nuevo aquí no es conceptual sino de aplicación: mostrar cómo la frontera entre "alto riesgo" y "no alto riesgo" puede depender de matices muy finos del diseño del sistema —participación activa o no del empleado, si la decisión del sistema es "determinante" o "accesoria" en el ámbito laboral, si la identificación es 1:1 (verificación, bajo riesgo) o 1:N remota (alto riesgo)— algo que no existe en legislación de producto tradicional, donde el riesgo suele ser más binario y objetivo (potencia, presión, materiales). También es genuinamente nuevo el ejemplo del umbral de cómputo del GPAI (>10^23 FLOPs para GPAI, >10^25 para riesgo sistémico) y la lista concreta de qué modelos comerciales caen en cada categoría (GPT-4, LLaMA, Gemini, Mistral, Claude como modelos GPAI; ChatGPT o Copilot como sistemas de IA de uso general que incorporan esos modelos) — es la primera vez en las dos guías que se nombran productos comerciales reales, lo cual da un anclaje muy útil que la Guía 1 no ofrece.
 
 ## Ejemplos/casos de uso reales que usa la guía
+
 Esta guía ES el catálogo origen de los cinco casos de uso que reaparecerán en el resto de las guías técnicas del sandbox: identificación biométrica en el trabajo, gestión de personal/promoción, predicción de riesgo de exclusión social y acceso a ayudas, bomba de insulina inteligente, y detección de denuncias falsas. Los resume el propio prompt del usuario correctamente como "coinciden con los de otras guías". Cada uno se usa repetidamente a lo largo del glosario para ilustrar términos distintos (por ejemplo, la bomba de insulina ilustra componente de seguridad, comercialización, vigilancia poscomercialización e incidente grave; el caso de ayudas sociales ilustra datos de entrenamiento/validación/prueba/entrada; el caso laboral ilustra sistema de IA, finalidad prevista, identificación y verificación biométrica).
 
 ## Juicio honesto
+
 Es la guía más útil de las dos para trabajar en la práctica, precisamente porque no repite el articulado sino que lo aterriza: los ejemplos están bien elegidos (cubren biometría, empleo, ayudas públicas, sanidad y seguridad/justicia, es decir, los sectores Anexo III más comunes) y la distinción verificación vs. identificación remota, o "determinante vs. accesorio" en decisiones laborales, es información con valor práctico real que un perfil legal o de producto puede usar directamente para clasificar su propio sistema. El glosario es sólido como referencia rápida, aunque en varios términos (prueba en condiciones reales, plan de prueba, infracción generalizada) se limita a citar la definición legal sin ejemplo aplicado, lo cual rompe la promesa del documento y delata que se completó de forma desigual. La sección 4 (contexto institucional del sandbox) es en gran parte relleno de comunicación institucional (fechas de convocatoria, RD 817/2023, quién nombró al grupo asesor) que aporta poco al lector técnico, salvo la tabla final obligación→guía, que sí es útil como índice de navegación. Sirve mejor a perfil técnico/producto que necesite clasificar un sistema real comparándolo con un ejemplo parecido, y a perfil legal que quiera ejemplos defendibles para justificar una clasificación ante la AVM.
 
 ## Términos clave para glosario
+
 - **Finalidad prevista**: el uso para el que el proveedor concibe el sistema, según sus instrucciones de uso y documentación técnica — determina en gran medida si el sistema es de alto riesgo.
 - **Identificación biométrica remota**: reconocimiento automatizado de personas a distancia y sin su participación activa, comparando datos biométricos con una base de referencia (alto riesgo o incluso prohibido según contexto).
 - **Verificación biométrica**: comparación automatizada uno-a-uno para confirmar una identidad ya alegada (p. ej. desbloquear un dispositivo); no se considera alto riesgo.

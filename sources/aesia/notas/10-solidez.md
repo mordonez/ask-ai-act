@@ -1,6 +1,7 @@
 # Guía 10 — Empresas desarrollando cumplimiento de requisitos: Solidez
 
 ## En una frase
+
 Obliga a definir, medir con métricas concretas, verificar/validar formalmente y monitorizar durante todo el ciclo de vida la capacidad de un sistema de IA de alto riesgo para mantener su rendimiento ante entradas nuevas, errores, fallos y degradación propia con el tiempo — apagándose de forma controlada si esa capacidad se pierde.
 
 ## Qué dice de verdad

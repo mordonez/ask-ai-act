@@ -1,0 +1,17 @@
+# Dependabot del Estándar: semanal, agrupado; las versiones mayores se suben a mano.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dependencias:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  # Sin github-actions: ci.yml solo llama al workflow reutilizable de mordonez/obrador-estandar, que es privado y
+  # Dependabot no puede leer (git_dependencies_not_reachable); su versión la sube `copier update`, y las acciones de
+  # dentro las actualiza el Dependabot de obrador-estandar. Si el repo añade workflows propios, añade aquí la entrada
+  # github-actions con `exclude-paths: [".github/workflows/ci.yml"]`.

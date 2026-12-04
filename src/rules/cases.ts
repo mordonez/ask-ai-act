@@ -2,9 +2,7 @@ import { PROHIBITED_PRACTICE_QUESTIONS } from "./questions";
 import type { Answers } from "./types";
 
 /** Las 9 preguntas de prácticas prohibidas, todas "no" — para componer casos que no las activan. */
-export const NOT_PROHIBITED: Answers = Object.fromEntries(
-  PROHIBITED_PRACTICE_QUESTIONS.map((q) => [q.id, "no"])
-);
+export const NOT_PROHIBITED: Answers = Object.fromEntries(PROHIBITED_PRACTICE_QUESTIONS.map((q) => [q.id, "no"]));
 
 /**
  * Respuestas de entrada comunes a los 5 casos: ninguno es una
@@ -50,8 +48,7 @@ export const KNOWN_CASES: KnownCase[] = [
   {
     id: "biometria_asistencia_trabajo",
     title: "Identificación biométrica en el trabajo (control de asistencia)",
-    source:
-      "Guía 2, sección 2.1 — Anexo III, apartado 1 (Biometría), subapartado a (identificación biométrica remota)",
+    source: "Guía 2, sección 2.1 — Anexo III, apartado 1 (Biometría), subapartado a (identificación biométrica remota)",
     answers: {
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",

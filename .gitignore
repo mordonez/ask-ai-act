@@ -1,6 +1,23 @@
+# Secretos: nunca en el repo
+.env
+.env.*
+!.env.example
+.dev.vars*
+!.dev.vars.example
+secrets/
+# Configuración local de mise (puede traer valores): nunca en el repo
+mise.local.toml
+mise.*.local.toml
+
+# Sistema y editores
+.DS_Store
+.idea/
+.vscode/
+
+# Node
 node_modules/
 dist/
-.env
-.env.local
-.DS_Store
+coverage/
+test-results/
+playwright-report/
 *.log

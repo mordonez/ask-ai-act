@@ -26,9 +26,7 @@ function row(fields: string[]): string {
 export function buildCsv(result: ClassificationResult, plan: ActionPlan): string {
   const lines: string[] = [row(CSV_HEADER)];
 
-  lines.push(
-    row(["Resultado", result.summary, result.legalRefs.join(" / "), "", "", ""])
-  );
+  lines.push(row(["Resultado", result.summary, result.legalRefs.join(" / "), "", "", ""]));
   lines.push(row(["Próxima acción", plan.nextAction, plan.deadlineNote ?? "", "", "", ""]));
 
   for (const item of plan.items) {

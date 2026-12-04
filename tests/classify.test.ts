@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { classify } from "../src/rules/classify";
 import { IN_SCOPE_NOT_GPAI, KNOWN_CASES, NOT_PROHIBITED } from "../src/rules/cases";
+import { classify } from "../src/rules/classify";
 
 describe("classify — casos reales de la guía 2 de AESIA", () => {
   for (const knownCase of KNOWN_CASES) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildActionPlan } from "../src/rules/actionPlan";
-import { classify } from "../src/rules/classify";
 import { KNOWN_CASES } from "../src/rules/cases";
+import { classify } from "../src/rules/classify";
 import type { ClassificationResult } from "../src/rules/types";
 
 const ALTO_RIESGO: ClassificationResult = {
@@ -52,7 +52,7 @@ describe("buildActionPlan — otras clasificaciones", () => {
   it("uso_prohibido: la próxima acción es detener y consultar legal, no una checklist técnica", () => {
     const plan = buildActionPlan(
       { label: "uso_prohibido", summary: "Uso prohibido.", legalRefs: ["art. 5"] },
-      undefined
+      undefined,
     );
     expect(plan.nextAction).toMatch(/detén|consulta/i);
   });
@@ -60,7 +60,7 @@ describe("buildActionPlan — otras clasificaciones", () => {
   it("fuera_de_ambito: no exige ninguna obligación", () => {
     const plan = buildActionPlan(
       { label: "fuera_de_ambito", summary: "Fuera de ámbito.", legalRefs: ["art. 3.1"] },
-      undefined
+      undefined,
     );
     expect(plan.items).toHaveLength(0);
   });
@@ -70,7 +70,7 @@ describe("buildActionPlan — obligaciones_transparencia: solo la obligación cu
   it("solo interacción (art. 50.1) -> solo la obligación de informar, no la de marcar contenido", () => {
     const plan = buildActionPlan(
       { label: "obligaciones_transparencia", summary: "...", legalRefs: ["art. 50.1"] },
-      undefined
+      undefined,
     );
     expect(plan.items).toHaveLength(1);
     expect(plan.items[0]?.obligation).toContain("Informar");
@@ -79,7 +79,7 @@ describe("buildActionPlan — obligaciones_transparencia: solo la obligación cu
   it("solo marcado técnico (art. 50.2, sin publicar) -> solo la obligación de marcar, no la de divulgar ni la de informar (caso de la universidad, tras la corrección de la auditoría de cobertura)", () => {
     const plan = buildActionPlan(
       { label: "obligaciones_transparencia", summary: "...", legalRefs: ["art. 50.2"] },
-      undefined
+      undefined,
     );
     expect(plan.items).toHaveLength(1);
     expect(plan.items[0]?.obligation).toContain("Marcar");
@@ -88,7 +88,7 @@ describe("buildActionPlan — obligaciones_transparencia: solo la obligación cu
   it("marcado y divulgación (art. 50.2 + 50.4, contenido publicado) -> las dos obligaciones", () => {
     const plan = buildActionPlan(
       { label: "obligaciones_transparencia", summary: "...", legalRefs: ["art. 50.2", "art. 50.4"] },
-      undefined
+      undefined,
     );
     expect(plan.items).toHaveLength(2);
     expect(plan.items.some((i) => i.obligation.includes("Marcar"))).toBe(true);
@@ -98,7 +98,7 @@ describe("buildActionPlan — obligaciones_transparencia: solo la obligación cu
   it("interacción, marcado y divulgación a la vez -> las tres obligaciones", () => {
     const plan = buildActionPlan(
       { label: "obligaciones_transparencia", summary: "...", legalRefs: ["art. 50.1", "art. 50.2", "art. 50.4"] },
-      undefined
+      undefined,
     );
     expect(plan.items).toHaveLength(3);
   });
@@ -106,7 +106,7 @@ describe("buildActionPlan — obligaciones_transparencia: solo la obligación cu
   it("categorización biométrica o reconocimiento de emociones (art. 50.3) -> su propia obligación", () => {
     const plan = buildActionPlan(
       { label: "obligaciones_transparencia", summary: "...", legalRefs: ["art. 50.3"] },
-      undefined
+      undefined,
     );
     expect(plan.items).toHaveLength(1);
     expect(plan.items[0]?.obligation).toContain("categorización biométrica");
@@ -125,10 +125,7 @@ describe("buildActionPlan — coherente con los 5 casos reales de AESIA", () => 
 
 describe("buildActionPlan — modelo_uso_general (GPAI)", () => {
   it("sin riesgo sistémico: solo las 4 obligaciones base del art. 53", () => {
-    const plan = buildActionPlan(
-      { label: "modelo_uso_general", summary: "...", legalRefs: ["art. 53"] },
-      undefined
-    );
+    const plan = buildActionPlan({ label: "modelo_uso_general", summary: "...", legalRefs: ["art. 53"] }, undefined);
     expect(plan.items).toHaveLength(4);
     expect(plan.items.map((i) => i.obligation).join(" | ")).toContain("derechos de autor");
   });
@@ -136,17 +133,14 @@ describe("buildActionPlan — modelo_uso_general (GPAI)", () => {
   it("con riesgo sistémico: las 4 base más las 4 adicionales del art. 55", () => {
     const plan = buildActionPlan(
       { label: "modelo_uso_general", summary: "...", legalRefs: ["art. 51", "art. 55"] },
-      undefined
+      undefined,
     );
     expect(plan.items).toHaveLength(8);
     expect(plan.items.map((i) => i.obligation).join(" | ")).toContain("riesgos sistémicos");
   });
 
   it("incluye la fecha límite de GPAI (2025 / 2027 transitorio)", () => {
-    const plan = buildActionPlan(
-      { label: "modelo_uso_general", summary: "...", legalRefs: ["art. 53"] },
-      undefined
-    );
+    const plan = buildActionPlan({ label: "modelo_uso_general", summary: "...", legalRefs: ["art. 53"] }, undefined);
     expect(plan.deadlineNote).toContain("2025");
     expect(plan.deadlineNote).toContain("2027");
   });

@@ -13,8 +13,7 @@ import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const questionsModule = await import("../src/rules/questions.ts");
-const { CORE_QUESTIONS, FILTER_6_3_QUESTIONS, TRANSPARENCY_QUESTIONS, ROLE_LABELS } =
-  questionsModule;
+const { CORE_QUESTIONS, FILTER_6_3_QUESTIONS, TRANSPARENCY_QUESTIONS, ROLE_LABELS } = questionsModule;
 
 const GROUPS = [
   ["Núcleo (ámbito, art. 5, GPAI, Anexo I/III)", CORE_QUESTIONS],

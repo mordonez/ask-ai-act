@@ -1,6 +1,7 @@
 # Guía 8 — Transparencia y provisión de información a los usuarios
 
 ## En una frase
+
 Obliga a que todo sistema de IA de alto riesgo venga acompañado de instrucciones de uso concisas, completas, correctas y comprensibles que cubran siete bloques de información concretos, adaptadas al lenguaje de cada perfil (técnico, gestor, persona afectada), para que quien lo despliega pueda interpretarlo y usarlo bien y quien lo sufre pueda entender por qué.
 
 ## Qué dice de verdad
@@ -19,7 +20,7 @@ El paralelismo más directo es con los artículos 13-14 RGPD (deber de informaci
 
 ## Lo que aporta de nuevo
 
-Lo que no existía en esos marcos previos: (1) la obligación de explicar el *razonamiento* del sistema y no solo el uso que se hace de datos personales — el RGPD cubre "qué datos" y "para qué", pero no "cómo llega el sistema a esta conclusión concreta sobre ti", que es lo que exige el bloque (iv) y la contrafactualidad; (2) la vinculación explícita entre transparencia y supervisión humana como relación bidireccional formalizada (13.3.d remite directamente a la Guía 6, y viceversa) — el etiquetado de producto no tiene un equivalente a "para que alguien pueda vigilarte, debo poder entenderte"; (3) la exigencia de mantener la transparencia viva durante todo el ciclo de vida vía métricas MLOps y CI, porque a diferencia de un producto físico el sistema de IA cambia de comportamiento con el tiempo (data drift, model drift) sin que cambie el "empaquetado"; (4) el marco caja blanca/caja negra como criterio de diseño explícito y auditable, algo sin equivalente en el etiquetado tradicional donde el "interior" del producto no es objeto de transparencia hacia el usuario, solo su composición declarada.
+Lo que no existía en esos marcos previos: (1) la obligación de explicar el _razonamiento_ del sistema y no solo el uso que se hace de datos personales — el RGPD cubre "qué datos" y "para qué", pero no "cómo llega el sistema a esta conclusión concreta sobre ti", que es lo que exige el bloque (iv) y la contrafactualidad; (2) la vinculación explícita entre transparencia y supervisión humana como relación bidireccional formalizada (13.3.d remite directamente a la Guía 6, y viceversa) — el etiquetado de producto no tiene un equivalente a "para que alguien pueda vigilarte, debo poder entenderte"; (3) la exigencia de mantener la transparencia viva durante todo el ciclo de vida vía métricas MLOps y CI, porque a diferencia de un producto físico el sistema de IA cambia de comportamiento con el tiempo (data drift, model drift) sin que cambie el "empaquetado"; (4) el marco caja blanca/caja negra como criterio de diseño explícito y auditable, algo sin equivalente en el etiquetado tradicional donde el "interior" del producto no es objeto de transparencia hacia el usuario, solo su composición declarada.
 
 ## Ejemplos/casos de uso reales que usa la guía
 

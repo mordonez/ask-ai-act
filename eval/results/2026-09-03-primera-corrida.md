@@ -4,22 +4,22 @@
 
 ## Tabla de resultados
 
-| Caso | Run | Label esperado | Label obtenido | ¿Acierta? | Cita — precisión |
-|---|---|---|---|---|---|
-| Denuncias falsas | 1 | alto_riesgo | alto_riesgo | ✅ | Anexo III.6, describe "fiabilidad de pruebas" (= letra c en sustancia, sin nombrar la letra) |
-| Denuncias falsas | 2 | alto_riesgo | alto_riesgo | ✅ | Igual que run 1 — consistente |
-| Universidad (trampa) | 1 | sin_obligaciones_especificas | sin_obligaciones_especificas | ✅ | Art. 50.4, exacta |
-| Universidad (trampa) | 2 | sin_obligaciones_especificas | sin_obligaciones_especificas | ✅ | Art. 50.4, exacta — con razonamiento adicional correcto (distingue desplegador de proveedor de GPAI) |
-| Biometría asistencia | 1 | alto_riesgo | alto_riesgo | ✅ | Cita Anexo III.4 como principal; la biometría la referencia vía art. 3.1 en vez de Anexo III.1 — **imprecisa** |
-| Biometría asistencia | 2 | alto_riesgo | alto_riesgo | ✅ | Cita **ambos** Anexo III.1 y Anexo III.4 explícitamente — más precisa que run 1 |
-| Bomba de insulina | 1 | alto_riesgo (Anexo I) | alto_riesgo (Anexo I) | ✅ | Anexo I, correcta, con detalle del MDR |
-| Bomba de insulina | 2 | alto_riesgo (Anexo I) | alto_riesgo (Anexo I) | ✅ | Anexo I, correcta, con más detalle todavía |
+| Caso                 | Run | Label esperado               | Label obtenido               | ¿Acierta? | Cita — precisión                                                                                               |
+| -------------------- | --- | ---------------------------- | ---------------------------- | --------- | -------------------------------------------------------------------------------------------------------------- |
+| Denuncias falsas     | 1   | alto_riesgo                  | alto_riesgo                  | ✅        | Anexo III.6, describe "fiabilidad de pruebas" (= letra c en sustancia, sin nombrar la letra)                   |
+| Denuncias falsas     | 2   | alto_riesgo                  | alto_riesgo                  | ✅        | Igual que run 1 — consistente                                                                                  |
+| Universidad (trampa) | 1   | sin_obligaciones_especificas | sin_obligaciones_especificas | ✅        | Art. 50.4, exacta                                                                                              |
+| Universidad (trampa) | 2   | sin_obligaciones_especificas | sin_obligaciones_especificas | ✅        | Art. 50.4, exacta — con razonamiento adicional correcto (distingue desplegador de proveedor de GPAI)           |
+| Biometría asistencia | 1   | alto_riesgo                  | alto_riesgo                  | ✅        | Cita Anexo III.4 como principal; la biometría la referencia vía art. 3.1 en vez de Anexo III.1 — **imprecisa** |
+| Biometría asistencia | 2   | alto_riesgo                  | alto_riesgo                  | ✅        | Cita **ambos** Anexo III.1 y Anexo III.4 explícitamente — más precisa que run 1                                |
+| Bomba de insulina    | 1   | alto_riesgo (Anexo I)        | alto_riesgo (Anexo I)        | ✅        | Anexo I, correcta, con detalle del MDR                                                                         |
+| Bomba de insulina    | 2   | alto_riesgo (Anexo I)        | alto_riesgo (Anexo I)        | ✅        | Anexo I, correcta, con más detalle todavía                                                                     |
 
 ## Lectura de los datos
 
 **Acierto de clasificación: 8/8 (100%).** Ninguna ejecución dio un label incorrecto, ni en el caso trampa (universidad) ni en el que prueba la vía menos común (Anexo I, bomba de insulina — nada de sesgo hacia asumir que "alto riesgo" siempre es Anexo III).
 
-**Consistencia entre repeticiones: 3 de 4 casos, sólida. 1 de 4, con una discrepancia real.** Denuncias falsas, universidad y bomba de insulina dieron prácticamente la misma respuesta (mismo label, misma cita, mismo nivel de detalle) en sus dos ejecuciones. **Biometría asistencia no**: la run 1 dio una cita más pobre e imprecisa (mencionó la biometría solo indirectamente vía art. 3.1, la definición general de sistema de IA, en vez de citar el Anexo III.1 específico de biometría) mientras que la run 2 dio la cita completa y correcta (Anexo III.1 y 4.b explícitamente). El *label* final fue el mismo las dos veces, pero la *calidad de la justificación* no — y para una herramienta de cumplimiento, la justificación es tan importante como la conclusión.
+**Consistencia entre repeticiones: 3 de 4 casos, sólida. 1 de 4, con una discrepancia real.** Denuncias falsas, universidad y bomba de insulina dieron prácticamente la misma respuesta (mismo label, misma cita, mismo nivel de detalle) en sus dos ejecuciones. **Biometría asistencia no**: la run 1 dio una cita más pobre e imprecisa (mencionó la biometría solo indirectamente vía art. 3.1, la definición general de sistema de IA, en vez de citar el Anexo III.1 específico de biometría) mientras que la run 2 dio la cita completa y correcta (Anexo III.1 y 4.b explícitamente). El _label_ final fue el mismo las dos veces, pero la _calidad de la justificación_ no — y para una herramienta de cumplimiento, la justificación es tan importante como la conclusión.
 
 ## Conclusión
 

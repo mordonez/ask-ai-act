@@ -1,4 +1,3 @@
-import type { Answer, Answers, ClassificationResult } from "./types";
 import {
   PROHIBITED_PRACTICE_QUESTIONS,
   Q_ANEXO_I_O_III,
@@ -22,6 +21,7 @@ import {
   Q_TAREA_PREPARATORIA,
   Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES,
 } from "./questions";
+import type { Answer, Answers, ClassificationResult } from "./types";
 
 /**
  * Árbol de reglas de la Fase 1. Implementa el recorrido descrito en
@@ -188,7 +188,11 @@ type TransparencyResult =
   | { status: "unclear"; question: { text: string; legalRef: string } };
 
 /** Marcador de la obligación de divulgación al publicar (art. 50.4) — no es una `Question` real, es una obligación derivada de varias respuestas (`Q_CONTENIDO_PUBLICADO`, `Q_CONTENIDO_ES_TEXTO`, `Q_REVISION_EDITORIAL`). */
-const DIVULGACION_PUBLICACION = { id: "divulgacion_publicacion", text: "art. 50.4 (divulgación al publicar)", legalRef: "art. 50.4" };
+const DIVULGACION_PUBLICACION = {
+  id: "divulgacion_publicacion",
+  text: "art. 50.4 (divulgación al publicar)",
+  legalRef: "art. 50.4",
+};
 
 /**
  * El art. 50 agrupa cuatro obligaciones independientes, cada una con
@@ -361,7 +365,8 @@ export function classify(answers: Answers): ClassificationResult {
       [Q_INTERACTUA_CON_PERSONAS.id]: "informar de la interacción con una IA",
       [Q_GENERA_CONTENIDO_SINTETICO.id]: "marcar técnicamente el contenido generado o manipulado",
       [DIVULGACION_PUBLICACION.id]: "divulgar al público que el contenido es generado por IA",
-      [Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES.id]: "informar del funcionamiento a las personas expuestas a la categorización biométrica o el reconocimiento de emociones",
+      [Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES.id]:
+        "informar del funcionamiento a las personas expuestas a la categorización biométrica o el reconocimiento de emociones",
     };
     const obligations = transparencia.questions.map((q) => OBLIGATION_TEXT[q.id] ?? q.text).join(" y ");
     return withOpenSourceNote(
@@ -370,7 +375,7 @@ export function classify(answers: Answers): ClassificationResult {
         summary: `No es de alto riesgo, pero tiene obligaciones de transparencia: ${obligations}.`,
         legalRefs: refs,
       },
-      codigoAbierto
+      codigoAbierto,
     );
   }
 
@@ -381,6 +386,6 @@ export function classify(answers: Answers): ClassificationResult {
         "No es de alto riesgo ni tiene obligaciones específicas de transparencia identificadas en este árbol. Comprueba igualmente las obligaciones generales de alfabetización en IA (art. 4).",
       legalRefs: ["art. 4"],
     },
-    codigoAbierto
+    codigoAbierto,
   );
 }

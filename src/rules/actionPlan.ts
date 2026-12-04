@@ -1,5 +1,5 @@
-import type { ClassificationLabel, ClassificationResult } from "./types";
 import type { Role } from "./questions";
+import type { ClassificationLabel, ClassificationResult } from "./types";
 
 /**
  * Convierte una clasificación (+ rol, si se conoce) en un plan de
@@ -40,14 +40,23 @@ const PROVEEDOR_ALTO_RIESGO: ActionItem[] = [
 
 const RESPONSABLE_DESPLIEGUE_ALTO_RIESGO: ActionItem[] = [
   { obligation: "Usar el sistema conforme a las instrucciones del proveedor", guide: "Guía 8" },
-  { obligation: "Supervisión humana operativa: quién supervisa, con qué información y capacidad de intervenir", guide: "Guía 6" },
-  { obligation: "Comprobar si corresponde una evaluación de impacto en derechos fundamentales (EIDF/FRIA, art. 27)", guide: "Guía 1, apartado de roles" },
+  {
+    obligation: "Supervisión humana operativa: quién supervisa, con qué información y capacidad de intervenir",
+    guide: "Guía 6",
+  },
+  {
+    obligation: "Comprobar si corresponde una evaluación de impacto en derechos fundamentales (EIDF/FRIA, art. 27)",
+    guide: "Guía 1, apartado de roles",
+  },
   { obligation: "Conservar los registros que genere el sistema", guide: "Guía 12" },
   { obligation: "Detectar, clasificar y notificar incidentes graves si se producen", guide: "Guía 14" },
 ];
 
 const IMPORTADOR_DISTRIBUIDOR_ALTO_RIESGO: ActionItem[] = [
-  { obligation: "Verificar que el proveedor ha completado la evaluación de conformidad y el marcado CE", guide: "Guía 3" },
+  {
+    obligation: "Verificar que el proveedor ha completado la evaluación de conformidad y el marcado CE",
+    guide: "Guía 3",
+  },
   { obligation: "Conservar la documentación de conformidad y poder aportarla a la autoridad", guide: "Guía 15" },
   { obligation: "No introducir en el mercado ni distribuir si hay indicios de incumplimiento", guide: "Guía 1" },
 ];
@@ -70,14 +79,21 @@ function transparenciaItems(legalRefs: string[]): ActionItem[] {
     items.push({ obligation: "Informar de que se interactúa con un sistema de IA (p. ej. chatbot)", guide: "Guía 8" });
   }
   if (legalRefs.includes("art. 50.2")) {
-    items.push({ obligation: "Marcar técnicamente (formato legible por máquina) el contenido sintético generado o manipulado", guide: "Guía 8" });
+    items.push({
+      obligation: "Marcar técnicamente (formato legible por máquina) el contenido sintético generado o manipulado",
+      guide: "Guía 8",
+    });
   }
   if (legalRefs.includes("art. 50.4")) {
-    items.push({ obligation: "Divulgar al público que el contenido publicado ha sido generado o manipulado por IA", guide: "Guía 8" });
+    items.push({
+      obligation: "Divulgar al público que el contenido publicado ha sido generado o manipulado por IA",
+      guide: "Guía 8",
+    });
   }
   if (legalRefs.includes("art. 50.3")) {
     items.push({
-      obligation: "Informar del funcionamiento a las personas expuestas a la categorización biométrica o el reconocimiento de emociones",
+      obligation:
+        "Informar del funcionamiento a las personas expuestas a la categorización biométrica o el reconocimiento de emociones",
       guide: "Guía 8",
     });
   }
@@ -85,17 +101,41 @@ function transparenciaItems(legalRefs: string[]): ActionItem[] {
 }
 
 const GPAI_BASE: ActionItem[] = [
-  { obligation: "Documentación técnica del modelo, mantenida y actualizada", guide: "Reglamento, Capítulo V (art. 53)" },
-  { obligation: "Información y documentación suficiente para quienes integren el modelo en su propia aplicación", guide: "Reglamento, Capítulo V (art. 53)" },
-  { obligation: "Política de cumplimiento de la normativa de derechos de autor de la UE", guide: "Reglamento, Capítulo V (art. 53)" },
-  { obligation: "Resumen suficientemente detallado del contenido usado para entrenar el modelo", guide: "Reglamento, Capítulo V (art. 53)" },
+  {
+    obligation: "Documentación técnica del modelo, mantenida y actualizada",
+    guide: "Reglamento, Capítulo V (art. 53)",
+  },
+  {
+    obligation: "Información y documentación suficiente para quienes integren el modelo en su propia aplicación",
+    guide: "Reglamento, Capítulo V (art. 53)",
+  },
+  {
+    obligation: "Política de cumplimiento de la normativa de derechos de autor de la UE",
+    guide: "Reglamento, Capítulo V (art. 53)",
+  },
+  {
+    obligation: "Resumen suficientemente detallado del contenido usado para entrenar el modelo",
+    guide: "Reglamento, Capítulo V (art. 53)",
+  },
 ];
 
 const GPAI_RIESGO_SISTEMICO_EXTRA: ActionItem[] = [
-  { obligation: "Evaluación del modelo con protocolos estandarizados, incluidas pruebas adversariales", guide: "Reglamento, Capítulo V (art. 55)" },
-  { obligation: "Evaluación y mitigación de los riesgos sistémicos a nivel de la Unión", guide: "Reglamento, Capítulo V (art. 55)" },
-  { obligation: "Seguimiento, documentación y notificación de incidentes graves", guide: "Reglamento, Capítulo V (art. 55)" },
-  { obligation: "Garantizar un nivel adecuado de ciberseguridad del modelo y su infraestructura", guide: "Reglamento, Capítulo V (art. 55)" },
+  {
+    obligation: "Evaluación del modelo con protocolos estandarizados, incluidas pruebas adversariales",
+    guide: "Reglamento, Capítulo V (art. 55)",
+  },
+  {
+    obligation: "Evaluación y mitigación de los riesgos sistémicos a nivel de la Unión",
+    guide: "Reglamento, Capítulo V (art. 55)",
+  },
+  {
+    obligation: "Seguimiento, documentación y notificación de incidentes graves",
+    guide: "Reglamento, Capítulo V (art. 55)",
+  },
+  {
+    obligation: "Garantizar un nivel adecuado de ciberseguridad del modelo y su infraestructura",
+    guide: "Reglamento, Capítulo V (art. 55)",
+  },
 ];
 
 function altoRiesgoItems(role: Role | undefined): ActionItem[] {
@@ -113,7 +153,7 @@ function altoRiesgoItems(role: Role | undefined): ActionItem[] {
       return [
         ...PROVEEDOR_ALTO_RIESGO,
         ...RESPONSABLE_DESPLIEGUE_ALTO_RIESGO.filter(
-          (item) => !PROVEEDOR_ALTO_RIESGO.some((p) => p.obligation === item.obligation)
+          (item) => !PROVEEDOR_ALTO_RIESGO.some((p) => p.obligation === item.obligation),
         ),
       ];
   }
@@ -156,7 +196,8 @@ export function buildActionPlan(result: ClassificationResult, role: Role | undef
     case "modelo_uso_general": {
       const esRiesgoSistemico = result.legalRefs.includes("art. 51");
       return {
-        nextAction: "Reúne primero la documentación técnica del modelo y la política de derechos de autor — son la base del resto de obligaciones de proveedor de GPAI.",
+        nextAction:
+          "Reúne primero la documentación técnica del modelo y la política de derechos de autor — son la base del resto de obligaciones de proveedor de GPAI.",
         deadlineNote:
           "Fecha límite: 2 de agosto de 2025 para modelos nuevos; hasta el 2 de agosto de 2027 si el modelo ya estaba comercializado antes de esa fecha.",
         items: esRiesgoSistemico ? [...GPAI_BASE, ...GPAI_RIESGO_SISTEMICO_EXTRA] : GPAI_BASE,

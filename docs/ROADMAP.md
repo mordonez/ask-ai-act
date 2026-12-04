@@ -48,8 +48,8 @@ Válidos para las tres fases, no negociables sin discutirlo explícitamente:
 
 **Experimento de validación, en dos rondas (3 sept 2026), ver `eval/`:**
 
-- *Ronda 1* (3 casos, sin contexto explícito, una sola ejecución cada uno): los 3 acertaron, y encontró la excepción del art. 50.4 que faltaba en el árbol (ya corregida arriba).
-- *Ronda 2* (arnés formal en `eval/`: 4 casos × 2 repeticiones, con un "buen contexto" de artículos verificados embebido en el prompt): **8/8 aciertos de clasificación**, pero la consistencia entre repeticiones no fue total — 3 de 4 casos dieron la misma cita legal las dos veces, 1 de 4 (biometría laboral) dio una cita más pobre en una de las dos ejecuciones idénticas. Detalle completo en `eval/results/2026-09-03-primera-corrida.md`.
+- _Ronda 1_ (3 casos, sin contexto explícito, una sola ejecución cada uno): los 3 acertaron, y encontró la excepción del art. 50.4 que faltaba en el árbol (ya corregida arriba).
+- _Ronda 2_ (arnés formal en `eval/`: 4 casos × 2 repeticiones, con un "buen contexto" de artículos verificados embebido en el prompt): **8/8 aciertos de clasificación**, pero la consistencia entre repeticiones no fue total — 3 de 4 casos dieron la misma cita legal las dos veces, 1 de 4 (biometría laboral) dio una cita más pobre en una de las dos ejecuciones idénticas. Detalle completo en `eval/results/2026-09-03-primera-corrida.md`.
 
 **Conclusión de las dos rondas:** un modelo con buen contexto clasifica bien y casi siempre de forma consistente, con una muestra todavía pequeña (4 casos, 2 repeticiones). No es evidencia suficiente para sustituir el árbol de reglas por un prompt único — la inconsistencia encontrada en 1 de 4 casos es justo el tipo de fallo que el árbol, por construcción, no puede tener. Sí es evidencia sólida a favor de la Fase 3 tal como está planteada: un modelo con este mismo contexto ayudando a rellenar el árbol (convertir descripción libre en respuestas estructuradas), no decidiendo la clasificación por su cuenta. Para investigar más a fondo la línea del "prompt único" haría falta más casos, más repeticiones, y probar con GPT/Gemini además de Claude (`eval/` solo prueba Claude, es la limitación explícita de este entorno).
 
@@ -125,9 +125,9 @@ Válidos para las tres fases, no negociables sin discutirlo explícitamente:
 
 **Entregables:**
 
-- Pipeline de ingesta y *chunking* del Reglamento y las guías.
+- Pipeline de ingesta y _chunking_ del Reglamento y las guías.
 - Índice vectorial y worker/servicio de consulta.
-- *Guardrails* que exigen cita de fuente en cada respuesta y evitan alucinaciones.
+- _Guardrails_ que exigen cita de fuente en cada respuesta y evitan alucinaciones.
 - Batería de evaluación: preguntas de prueba con respuesta esperada, para medir precisión de citas y tasa de "no lo sé" correcta antes de confiar en el asistente.
 
 **Preguntas abiertas:**

@@ -26,22 +26,16 @@ describe("buildCsv", () => {
 
   it("escapa correctamente un campo con comas y comillas", () => {
     const plan = { nextAction: 'Texto con, coma y "comillas"', items: [] };
-    const csv = buildCsv(
-      { label: "sin_obligaciones_especificas", summary: "resumen", legalRefs: [] },
-      plan
-    );
+    const csv = buildCsv({ label: "sin_obligaciones_especificas", summary: "resumen", legalRefs: [] }, plan);
     expect(csv).toContain('"Texto con, coma y ""comillas"""');
   });
 
   it("sin obligaciones (p. ej. fuera de ámbito), sigue produciendo un CSV válido con resultado y próxima acción", () => {
     const plan = buildActionPlan(
       { label: "fuera_de_ambito", summary: "Fuera de ámbito.", legalRefs: ["art. 3.1"] },
-      undefined
+      undefined,
     );
-    const csv = buildCsv(
-      { label: "fuera_de_ambito", summary: "Fuera de ámbito.", legalRefs: ["art. 3.1"] },
-      plan
-    );
+    const csv = buildCsv({ label: "fuera_de_ambito", summary: "Fuera de ámbito.", legalRefs: ["art. 3.1"] }, plan);
     const lines = csv.trim().split("\r\n");
     expect(lines).toHaveLength(3); // cabecera + Resultado + Próxima acción, sin filas de Obligación
   });

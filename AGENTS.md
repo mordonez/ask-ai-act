@@ -28,8 +28,8 @@ Todo pasa por `just` (`just --list`): `setup`, `dev`, `fix`, `check`, `e2e`, `ve
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): decisiones técnicas por fase, 🟡 abierto o 🟢 decidido. No asumas un
   stack que siga abierto. Si se resuelve una pregunta abierta, actualiza el documento en el mismo cambio.
 - `src/rules/`: `questions.ts` (qué se pregunta, con su cita), `classify.ts` (la única pieza que decide: reglas como
-  generadores que piden preguntas con `yield`), `actionPlan.ts` (catálogo de obligaciones y plan), `cases.ts` (los 5 casos
-  de AESIA). La lógica legal se toca aquí, no en la UI.
+  generadores que piden preguntas con `yield`), `actionPlan.ts` (catálogo de obligaciones y plan), `documentos.ts` (los
+  papeles ya escritos), `cases.ts` (los 5 casos de AESIA). La lógica legal se toca aquí, no en la UI.
 - `src/ui/app.ts` (estado, historial y eventos), `vistas.ts` (pantallas como texto HTML) y `storage.ts`. Sin frameworks.
 - `src/ui/estilos.css`: el aspecto. El fondo es la carpeta y toma el color del resultado; la serif, solo para citas legales.
 - `sources/reglamento_consolidado_es.txt`: la norma vigente. Toda cita se comprueba ahí, no de memoria.

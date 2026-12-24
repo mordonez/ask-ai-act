@@ -1,5 +1,6 @@
 import { buildPlan, esPorUsarla, otrasNormas, type Plan, type Tarea } from "../rules/actionPlan";
 import { type Evaluacion, REF_CAMBIO, type Recorrido } from "../rules/classify";
+import { type Bloque, DOCUMENTO_DE_TAREA, type Documento, documentos } from "../rules/documentos";
 import { REVISION } from "../rules/fechas";
 import { NOMBRE_USO } from "../rules/questions";
 import { enlaceLegal, RECURSOS } from "../rules/resources";
@@ -40,6 +41,11 @@ const PAPELES: Record<Papel, string> = {
   distribuidor: "la revendéis («distribuidor»)",
   representante: "representáis al fabricante («representante autorizado»)",
 };
+
+const NOMBRES = Object.fromEntries(Object.entries(ETIQUETAS).map(([id, e]) => [id, e.nombre])) as Record<
+  Etiqueta,
+  string
+>;
 
 /** De más a menos grave: la primera que aparezca da el color y el titular. */
 const GRAVEDAD: Etiqueta[] = [
@@ -101,7 +107,7 @@ export function inicio(aMedias: boolean): string {
     <div class="inicio">
       <div class="inicio-texto">
         <h1 tabindex="-1">¿Cómo afecta la ley europea de IA a tu empresa?</h1>
-        <p>Cuéntanos para qué usáis la IA y te decimos qué tenéis que hacer, en qué orden y para cuándo.</p>
+        <p>Cuéntanos para qué usáis la IA. Te decimos qué tenéis que hacer y para cuándo, y te damos los papeles ya escritos.</p>
         <div class="acciones">
           ${
             aMedias
@@ -112,6 +118,7 @@ export function inicio(aMedias: boolean): string {
         <ul class="promesas">
           <li>Si solo usáis ChatGPT o parecidos, son cinco preguntas.</li>
           <li>Gratis y sin registro. Tus respuestas no salen de este navegador.</li>
+          <li>Con los cambios de la ley de julio de 2026.</li>
           <li>Si no sabes algo, dilo: te diremos a quién preguntar.</li>
         </ul>
       </div>
@@ -121,6 +128,12 @@ export function inicio(aMedias: boolean): string {
           <li class="uso"><span class="carpeta" data-etiqueta="sin_obligaciones_especificas"></span><div>Escribir correos con ChatGPT<br><strong>Solo lo básico</strong></div></li>
           <li class="uso"><span class="carpeta" data-etiqueta="obligaciones_transparencia"></span><div>Nuestro propio chatbot<br><strong>Hay que avisar</strong></div></li>
           <li class="uso"><span class="carpeta" data-etiqueta="alto_riesgo"></span><div>Filtrar currículos<br><strong>Alto riesgo</strong></div></li>
+        </ul>
+        <p class="muestra-titulo">Y te llevas, listo para copiar</p>
+        <ul class="muestra-papeles">
+          <li>Guía de IA para el equipo</li>
+          <li>Aviso para tu chatbot</li>
+          <li>Correo para tu proveedor</li>
         </ul>
       </div>
     </div>
@@ -230,13 +243,37 @@ function usoHtml(r: Resultado): string {
   `;
 }
 
-function tareaHtml(t: Tarea, variosUsos: boolean): string {
+function tareaHtml(t: Tarea, variosUsos: boolean, papeles: Documento[]): string {
+  const papel = papeles.find((d) => d.id === DOCUMENTO_DE_TAREA[t.id]);
   return `
     <li class="tarea">
       <h3>${t.titulo}</h3>
       <p>${t.como}</p>
       ${t.plazo === "modelo_duda" ? `<p><strong>Desde cuándo:</strong> ${t.desde.charAt(0).toLowerCase()}${t.desde.slice(1)}.</p>` : ""}
+      ${papel ? `<button type="button" class="enlace" data-papel="${papel.id}">Ver el texto ya escrito<span class="solo-lector">: ${papel.titulo}</span></button>` : ""}
       <p class="pie-tarea">${ley(t.ref)}${variosUsos ? `<span>${t.usos.join(" · ")}</span>` : ""}</p>
+    </li>
+  `;
+}
+
+function bloqueHtml(b: Bloque): string {
+  if (b.tipo === "h") return `<h4>${b.texto}</h4>`;
+  if (b.tipo === "p") return `<p>${b.texto}</p>`;
+  if (b.tipo === "lista") return `<ul>${b.items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
+  const fila = (celdas: string[], etiqueta: "th" | "td") =>
+    `<tr>${celdas.map((c) => `<${etiqueta}>${c}</${etiqueta}>`).join("")}</tr>`;
+  return `<div class="tabla" tabindex="0" role="group" aria-label="Tabla"><table><thead>${fila(b.cabecera, "th")}</thead><tbody>${b.filas.map((f) => fila(f, "td")).join("")}</tbody></table></div>`;
+}
+
+function papelHtml(d: Documento): string {
+  return `
+    <li>
+      <details class="papel" id="papel-${d.id}">
+        <summary>${d.titulo}</summary>
+        <p class="nota">${d.para}${d.ref ? ` ${ley(d.ref)}` : ""}</p>
+        <div class="papel-texto">${d.bloques.map(bloqueHtml).join("")}</div>
+        <button type="button" data-copiar="${d.id}">Copiar el texto<span class="solo-lector">: ${d.titulo}</span></button>
+      </details>
     </li>
   `;
 }
@@ -253,7 +290,8 @@ export function resultado(recorrido: Recorrido, evaluacion: Evaluacion, respuest
   const { titulo, resumen } = titular(evaluacion, plan);
   const variosUsos = evaluacion.resultados.length > 1;
   const normas = otrasNormas(evaluacion);
-  const lista = (tareas: Tarea[]) => tareas.map((t) => tareaHtml(t, variosUsos)).join("");
+  const papeles = documentos(evaluacion, { nombres: NOMBRES, revision: REVISION });
+  const lista = (tareas: Tarea[]) => tareas.map((t) => tareaHtml(t, variosUsos, papeles)).join("");
   const fechas = [...new Set(plan.despues.map((t) => t.desde))];
 
   return `
@@ -265,6 +303,12 @@ export function resultado(recorrido: Recorrido, evaluacion: Evaluacion, respuest
       ${
         plan.ahora.length
           ? `<section><h2>Qué hacer ahora</h2><p class="nota">${plan.ahora.some((t) => t.plazo === "modelo_duda") ? "Ya es obligatorio, salvo donde se indica otra fecha." : "Ya es obligatorio."}${plan.ahora.length > 1 ? " Empezad por la primera." : ""}</p><ol class="tareas">${lista(plan.ahora)}</ol></section>`
+          : ""
+      }
+
+      ${
+        papeles.length
+          ? `<section><h2>Vuestros papeles, ya escritos</h2><p class="nota">Salen de vuestras respuestas. Copiadlos, rellenad lo que va entre [corchetes] y listo.</p><ul class="papeles">${papeles.map(papelHtml).join("")}</ul></section>`
           : ""
       }
 
@@ -331,6 +375,7 @@ export function resultado(recorrido: Recorrido, evaluacion: Evaluacion, respuest
           <ul class="razones">
             <li>Es un piloto y no es asesoramiento legal. Contrastamos las reglas con el Reglamento el ${REVISION}, pero ningún jurista las ha validado todavía.</li>
             <li>Lo que no habéis marcado, no lo hemos evaluado.</li>
+            <li>Los papeles son modelos para adaptar. Tenerlos no basta: hay que hacer lo que dicen.</li>
             <li>Las multas llegan a 35 millones de euros o el 7 % de la facturación por usos prohibidos, y a 15 millones o el 3 % por las de alto riesgo, de transparencia y de los modelos de uso general. En los usos prohibidos, el alto riesgo y la transparencia, a las pymes se les aplica la cifra más baja de las dos. ${ley("art. 99")} ${ley("art. 101")}</li>
             <li>En España la obligación existe, pero la ley que debía fijar las sanciones propias caducó en octubre de 2026 y no nos consta otra.</li>
             <li>El Reglamento solo aplaza de forma expresa una parte de lo que exige al alto riesgo. Entendemos que el registro, el seguimiento y el derecho a una explicación empiezan a la vez que el resto. ${ley("art. 113")}</li>

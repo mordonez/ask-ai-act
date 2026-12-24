@@ -101,6 +101,30 @@ function descargarCsv() {
   URL.revokeObjectURL(url);
 }
 
+/** Con formato para Word o el correo, y sin él para el resto. */
+async function copiarPapel(id: string, boton: HTMLButtonElement) {
+  const texto = app.querySelector<HTMLElement>(`#papel-${id} .papel-texto`);
+  if (!texto) return;
+  const tipos = { "text/html": texto.innerHTML, "text/plain": texto.innerText };
+  const partes = Object.entries(tipos).map(([tipo, valor]) => [tipo, new Blob([valor], { type: tipo })]);
+  try {
+    await navigator.clipboard.write([new ClipboardItem(Object.fromEntries(partes))]);
+    boton.textContent = "Copiado";
+  } catch {
+    // Sin permiso para el portapapeles: se deja seleccionado para copiarlo a mano.
+    getSelection()?.selectAllChildren(texto);
+    boton.textContent = "Seleccionado: copiadlo con el teclado o el menú";
+  }
+}
+
+function abrirPapel(id: string) {
+  const papel = app.querySelector<HTMLDetailsElement>(`#papel-${id}`);
+  if (!papel) return;
+  papel.open = true;
+  papel.scrollIntoView({ block: "start" });
+  papel.querySelector("summary")?.focus({ preventScroll: true });
+}
+
 const ACCIONES: Record<string, () => void> = {
   empezar: () => ir(siguiente()),
   seguir: () => ir(siguiente()),
@@ -120,12 +144,14 @@ app.addEventListener("click", (e) => {
   const boton = (e.target as Element).closest("button");
   // El segundo clic de un doble clic caería en la pregunta siguiente y la contestaría sin leerla.
   if (!boton || e.detail > 1) return;
-  const { accion, elige, varias, ir: destino } = boton.dataset;
+  const { accion, elige, varias, ir: destino, copiar, papel } = boton.dataset;
   if (accion === "reiniciar" && !boton.dataset.seguro) {
     boton.dataset.seguro = "si";
     boton.textContent = "Se borrarán vuestras respuestas. Pulsad otra vez para confirmar";
   } else if (accion) ACCIONES[accion]?.();
   else if (destino) ir(destino);
+  else if (copiar) void copiarPapel(copiar, boton);
+  else if (papel) abrirPapel(papel);
   else if (varias) contestar({ marcadas: marcadas(), duda: varias === "duda" });
   else if (elige !== undefined) contestar({ marcadas: elige ? [elige] : [], duda: elige === "" });
 });

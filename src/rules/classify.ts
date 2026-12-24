@@ -100,6 +100,7 @@ interface Expediente {
   papeles: Papel[];
   razones: Razon[];
   pendientes: Pendiente[];
+  deOtraEmpresa: boolean;
   obligaciones: string[];
 }
 
@@ -327,7 +328,7 @@ function* clasificarModelo(exp: Expediente): Reglas<Resultado> {
 }
 
 function* clasificarUso(uso: string): Reglas<Resultado> {
-  const exp: Expediente = { uso, papeles: [], razones: [], pendientes: [], obligaciones: [] };
+  const exp: Expediente = { uso, papeles: [], razones: [], pendientes: [], deOtraEmpresa: false, obligaciones: [] };
 
   if (uso === "modelo") return yield* clasificarModelo(exp);
 
@@ -361,6 +362,9 @@ function* clasificarUso(uso: string): Reglas<Resultado> {
   } else {
     exp.pendientes.push(pendiente(Q_PAPEL, uso));
   }
+
+  exp.deOtraEmpresa =
+    origen === "ajena" || origen === "ambas" || (origen === "intermediario" && exp.papeles.includes("responsable"));
 
   const detalle = DETALLES[uso];
   let riesgo: Riesgo = "no";
@@ -411,7 +415,7 @@ function* clasificarUso(uso: string): Reglas<Resultado> {
  */
 function* clasificarDefensa(usos: string[], pendientes: Pendiente[]): Reglas<Resultado | undefined> {
   const uso = "defensa";
-  const exp: Expediente = { uso, papeles: [], razones: [], pendientes: [], obligaciones: [] };
+  const exp: Expediente = { uso, papeles: [], razones: [], pendientes: [], deOtraEmpresa: false, obligaciones: [] };
   const soloDefensa = elegida(yield paso(Q_DEFENSA, uso));
   if (soloDefensa === "si") {
     exp.razones.push({ texto: "Es exclusivamente para defensa o seguridad nacional", ref: "art. 2.3" });
@@ -443,6 +447,7 @@ function prohibidas(pregunta: Pregunta, respuesta: Respuesta): Resultado[] {
       papeles: [],
       razones: [{ texto: "Es una práctica prohibida en toda la Unión Europea", ref: o.ref ?? pregunta.ref }],
       pendientes: [],
+      deOtraEmpresa: false,
       obligaciones: ["parar"],
     }));
 }

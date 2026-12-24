@@ -9,9 +9,12 @@ Averigua en unas pocas preguntas cómo afecta el Reglamento europeo de Inteligen
 - Pregunta para qué usa la IA una empresa, en lenguaje llano. Quien solo usa ChatGPT contesta 5 pantallas.
 - Clasifica cada uso con un árbol de reglas determinista y enseña el artículo que lo sustenta.
 - Da un plan: qué hacer ya, qué llega con fecha y qué falta por aclarar. Se imprime o se descarga para Excel.
+- Entrega los papeles ya escritos: la guía para el equipo, la sesión de formación con su registro, los avisos y el correo al proveedor.
 - Si no sabes algo, sigues hasta el final y te dice quién puede saberlo, en vez de inventar una conclusión.
 
 El árbol está probado contra los cinco casos de ejemplo de la guía 2 de AESIA y contrastado con el texto del Reglamento consolidado a 27 de julio de 2026.
+
+En qué se diferencia de otras herramientas: [`docs/COMPARATIVA.md`](docs/COMPARATIVA.md).
 
 ## Estado
 

@@ -38,6 +38,10 @@ _Evitar_: recomendación obligatoria
 Las Obligaciones de todos los Usos de IA, sin repetir y ordenadas por fecha, con las dudas Por aclarar y los Consejos aparte.
 _Evitar_: informe, checklist
 
+**Papel ya escrito**:
+Un texto listo para copiar que cumple o prepara una Obligación (guía, aviso, correo). Lo eligen las reglas; lo que solo sabe la empresa va entre corchetes. En el código, `Documento`, para no confundirlo con Papel.
+_Evitar_: informe, plantilla legal, certificado
+
 **Árbol de reglas**:
 El conjunto versionado de preguntas y reglas que decide cada Clasificación. Es trazable y lo decide siempre el código, nunca un modelo de IA.
 _Evitar_: algoritmo, motor

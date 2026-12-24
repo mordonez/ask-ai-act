@@ -21,6 +21,7 @@ Válidos para las tres fases, no negociables sin discutirlo explícitamente:
 - La empresa marca sus Usos de IA y cada uno se clasifica por separado (ver `adr/0002-evaluar-la-empresa-por-usos.md`).
 - Árbol determinista: ámbito (arts. 2 y 3), prácticas prohibidas (art. 5), productos (Anexo I), ámbitos sensibles (Anexo III) con el filtro del art. 6.3, cambio de papel (art. 25), transparencia (art. 50) y modelos de uso general (arts. 51 a 55).
 - Resultado: una Clasificación por uso, qué hacer ya, qué llega con fecha, qué falta por aclarar, consejos y otras leyes que conviene mirar (solo se avisa).
+- Papeles ya escritos a partir de las respuestas: guía para el equipo, formación, avisos, correo al proveedor, dudas e inventario. Es lo que más nos diferencia (ver `COMPARATIVA.md`). Son textos fijos con huecos entre corchetes; la documentación técnica del Anexo IV queda fuera.
 - Se puede volver atrás, cambiar cualquier respuesta, imprimir o guardar en PDF y descargar una tabla para Excel.
 
 **Fuera de alcance en esta fase:** cuentas, persistencia en servidor, evaluar otras leyes (RGPD, laboral, consumo) y cualquier llamada a un modelo de IA.
@@ -36,7 +37,7 @@ Válidos para las tres fases, no negociables sin discutirlo explícitamente:
 
 **Próximos pasos, en orden:**
 
-1. Que un jurista revise las preguntas, el árbol y el catálogo de obligaciones.
+1. Que un jurista revise las preguntas, el árbol, el catálogo de obligaciones y los papeles que se entregan.
 2. Que unas cinco personas de empresa, ajenas al derecho, hagan el recorrido. Mirar sobre todo si leen bien las pantallas de prácticas prohibidas.
 3. Revisar el árbol cuando cambie la norma. Pendientes conocidos: directrices de la Comisión sobre alto riesgo (en borrador), adenda sobre prácticas prohibidas (consulta hasta el 8 de enero de 2027), ley española (el proyecto caducó en octubre de 2026) y el acto delegado del art. 2.13 (agosto de 2027).
 

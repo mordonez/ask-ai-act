@@ -81,6 +81,8 @@ export interface Resultado {
   papeles: Papel[];
   razones: Razon[];
   pendientes: Pendiente[];
+  /** Usan una herramienta de otra empresa: hay a quién preguntar. */
+  deOtraEmpresa: boolean;
   /** Ids del catálogo de `actionPlan.ts`. */
   obligaciones: string[];
 }

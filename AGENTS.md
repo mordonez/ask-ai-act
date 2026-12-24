@@ -58,6 +58,7 @@ Todo pasa por `just` (`just --list`): `setup`, `dev`, `fix`, `check`, `e2e`, `ve
 Forma: `al_subir`. Cada `git push` a `main` lo construye (`npm run build`) y publica Cloudflare Pages, conectado al repo.
 Producción: https://aiact.miguelordonez.com. `GET /health.json` → `{"ok":true,"commit":"<sha>"}`: el build lo escribe en
 `dist/health.json` con el commit de `CF_PAGES_COMMIT_SHA` (o, si falta, de `git rev-parse HEAD`).
+Cloudflare no lee `mise.toml`: toma Node de `.node-version`, que lleva la misma versión; se cambian juntos.
 Vía de emergencia, solo si el automático falla: `just deploy --confirmado` (= `npm run deploy`:
 `npm run build && wrangler pages deploy dist --project-name=ask-ai-act`).
 

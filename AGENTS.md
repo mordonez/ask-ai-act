@@ -30,7 +30,9 @@ Todo pasa por `just` (`just --list`): `setup`, `dev`, `fix`, `check`, `e2e`, `ve
   stack que siga abierto. Si se resuelve una pregunta abierta, actualiza el documento en el mismo cambio.
 - `src/rules/`: el árbol de reglas (`types.ts`, `questions.ts` con la cita legal, `classify.ts` —la única función que
   decide, pura—, `cases.ts` con los 5 casos de AESIA). La lógica legal se toca aquí, no en la UI.
-- `src/ui/wizard.ts`: UI mínima que recorre `classify()` pregunta a pregunta. Sin frameworks ni lógica legal.
+- `src/ui/wizard.ts`: UI que recorre `classify()` pregunta a pregunta. Sin frameworks ni lógica legal.
+- `src/ui/recorrido.ts`: la lista de respuestas con su artículo. Toda pregunta nueva del árbol lleva aquí su tema corto (lo exige el test).
+- `src/ui/estilos.css`: el aspecto. El fondo es la carpeta y toma el color del resultado; la serif, solo para citas legales.
 - `tests/`: Vitest. `classify.test.ts` cubre los 5 casos de AESIA y la regla «no lo sé». Toda rama nueva del árbol lleva su test.
 - `scripts/`: manifiesto de preguntas y `health.mjs` (el `dist/health.json` del build).
 - `GLOSSARY.md`: términos del dominio; úsalos tal cual. `CODING_STANDARDS.md`: convenciones.

@@ -1,0 +1,481 @@
+@import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource-variable/source-serif-4";
+
+/*
+ * El expediente: el fondo es la subcarpeta de cartulina y la hoja
+ * blanca, lo que hay dentro. La carpeta es azul mientras se responde
+ * y toma el color del resultado al cerrarse. La serif se reserva para
+ * lo que dice el Reglamento; todo lo demás habla en grotesca.
+ */
+:root {
+  --tinta: #1b2a41;
+  --tinta-suave: #3f4d63;
+  --hoja: #ffffff;
+  --carpeta: #c9dce8;
+  --linea: color-mix(in srgb, var(--tinta) 22%, transparent);
+  --velo: color-mix(in srgb, var(--carpeta) 38%, var(--hoja));
+
+  --azul: #c9dce8;
+  --rosa: #f2b8b5;
+  --amarillo: #f4dc8a;
+  --verde: #bfddc0;
+  --lila: #d3c6e6;
+
+  --ley: "Source Serif 4 Variable", Georgia, serif;
+}
+
+body[data-resultado="alto_riesgo"],
+body[data-resultado="uso_prohibido"] {
+  --carpeta: var(--rosa);
+}
+body[data-resultado="obligaciones_transparencia"] {
+  --carpeta: var(--amarillo);
+}
+body[data-resultado="fuera_de_ambito"],
+body[data-resultado="sin_obligaciones_especificas"] {
+  --carpeta: var(--verde);
+}
+body[data-resultado="modelo_uso_general"] {
+  --carpeta: var(--lila);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--carpeta);
+  color: var(--tinta);
+  font-family: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  transition: background-color 700ms ease-out;
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.ley {
+  font-family: var(--ley);
+}
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Marco */
+.cabecera,
+#app,
+.pie {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  padding-block: 1.25rem;
+  font-size: 0.9375rem;
+}
+.marca {
+  font-weight: 700;
+}
+
+.expediente {
+  display: grid;
+  gap: 1rem;
+}
+.hoja {
+  min-width: 0;
+  background: var(--hoja);
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+/* Inicio */
+.inicio-texto h1 {
+  font-size: clamp(2.125rem, 5.2vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+}
+.inicio-texto p {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+}
+.inicio-texto {
+  padding-block: 1rem 1.5rem;
+}
+.campo {
+  display: block;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+input[type="text"] {
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.75rem 0.875rem;
+  border: 1.5px solid var(--tinta);
+  border-radius: 0.25rem;
+  background: var(--hoja);
+  color: inherit;
+  font: inherit;
+}
+input::placeholder {
+  color: var(--tinta-suave);
+  opacity: 1;
+}
+.nota {
+  margin-top: 0.75rem;
+  color: var(--tinta-suave);
+  font-size: 0.9375rem;
+}
+
+.resultados {
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+}
+.resultados h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.resultados > p {
+  max-width: 42rem;
+  margin-top: 0.75rem;
+}
+.resultados ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.75rem 2.5rem;
+  margin-block: 2rem;
+}
+.resultados li {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr;
+  gap: 0.25rem 0.875rem;
+  align-content: start;
+}
+.resultados h3 {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+.resultados li p {
+  grid-column: 2;
+  font-size: 0.9375rem;
+}
+/* Carpeta en miniatura: el color que tomará la página con ese resultado. */
+.muestra {
+  height: 1.5rem;
+  border: 1.5px solid var(--tinta);
+  border-radius: 0 0.1875rem 0.1875rem 0.1875rem;
+  background: var(--muestra);
+  position: relative;
+}
+.muestra::before {
+  content: "";
+  position: absolute;
+  left: -1.5px;
+  bottom: 100%;
+  width: 55%;
+  height: 0.3125rem;
+  border: 1.5px solid var(--tinta);
+  border-bottom: 0;
+  border-radius: 0.1875rem 0.1875rem 0 0;
+  background: var(--muestra);
+}
+
+/* Recorrido */
+.recorrido summary {
+  padding-block: 0.5rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.sujeto {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.tramo {
+  margin-top: 1rem;
+}
+.tramo h3 {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.tramo.pendiente {
+  margin-top: 0.5rem;
+}
+.tramo.pendiente h3 {
+  color: var(--tinta-suave);
+  font-weight: 400;
+}
+.paso {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.75rem;
+  padding: 0.3125rem 0.5rem;
+  margin-inline: -0.5rem;
+  border-top: 1px solid var(--linea);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.paso .ley {
+  grid-column: 1;
+  color: var(--tinta-suave);
+}
+.paso .respuesta {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 700;
+}
+.paso.actual,
+.paso.base {
+  background: var(--hoja);
+}
+.paso.base .ley {
+  color: inherit;
+}
+
+/* Pregunta */
+.pregunta h2 {
+  max-width: 40rem;
+  font-size: clamp(1.25rem, 2.4vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+}
+.pregunta .ley {
+  margin-bottom: 0.75rem;
+}
+.ejemplos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.5rem 2rem;
+  margin-top: 2rem;
+}
+.ejemplos h3 {
+  padding-bottom: 0.375rem;
+  border-bottom: 1.5px solid var(--tinta);
+  font-size: 0.9375rem;
+}
+.ejemplos li {
+  padding-block: 0.625rem;
+  font-size: 0.9375rem;
+}
+.ejemplos li + li {
+  border-top: 1px solid var(--linea);
+}
+.consulta {
+  margin-top: 1.75rem;
+  font-size: 0.9375rem;
+}
+.consulta li + li {
+  margin-top: 0.375rem;
+}
+
+/* Botones */
+button {
+  min-height: 3rem;
+  padding: 0.625rem 1.25rem;
+  border: 1.5px solid var(--tinta);
+  border-radius: 0.25rem;
+  background: var(--hoja);
+  color: var(--tinta);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+button:hover {
+  background: var(--velo);
+}
+button.principal {
+  background: var(--tinta);
+  color: var(--hoja);
+}
+button.principal:hover {
+  background: var(--tinta-suave);
+}
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+/* Las tres respuestas pesan lo mismo: ninguna es la recomendada. */
+.respuestas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  max-width: 34rem;
+  margin-top: 2rem;
+}
+.respuestas button {
+  padding-inline: 0.5rem;
+}
+.roles {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 1.75rem;
+}
+.roles button {
+  text-align: left;
+}
+.roles span {
+  display: block;
+  font-weight: 400;
+}
+
+/* Resultado */
+.resultado h2 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.022em;
+}
+.resultado .resumen {
+  max-width: 42rem;
+  margin-top: 1.25rem;
+}
+.resultado .ley {
+  margin-top: 0.75rem;
+}
+.plan {
+  margin-top: 2.5rem;
+}
+.plan h3 {
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+.plan p {
+  max-width: 42rem;
+  margin-top: 0.75rem;
+}
+.obligaciones {
+  margin-top: 1.5rem;
+  border-bottom: 1px solid var(--linea);
+}
+.obligaciones li {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 2rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--linea);
+}
+.obligaciones li .ley {
+  margin: 0;
+  color: var(--tinta-suave);
+}
+
+/* Pie */
+.pie {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 2rem 3rem;
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  padding-bottom: 3rem;
+  font-size: 0.9375rem;
+}
+.pie h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.0625rem;
+}
+.pie li {
+  padding-block: 0.25rem;
+}
+#history:empty {
+  display: none;
+}
+#history li {
+  padding-block: 0.4375rem;
+  border-top: 1px solid var(--linea);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+#history li span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#history .fecha {
+  white-space: nowrap;
+}
+.pie footer {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 40rem) {
+  .obligaciones li {
+    grid-template-columns: 1fr 12rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .expediente {
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+  }
+  .expediente.inicio {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  /* En escritorio el recorrido está siempre abierto; no hay nada que plegar. */
+  .recorrido summary {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
+}
+
+@media print {
+  body {
+    background: none;
+  }
+  .acciones,
+  .pie {
+    display: none;
+  }
+}

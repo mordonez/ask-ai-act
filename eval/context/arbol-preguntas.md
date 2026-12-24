@@ -9,9 +9,9 @@ contexto de un modelo al que se le pida auditar cobertura: "¿hay alguna
 obligación del Reglamento para la que este árbol no tiene pregunta?". Ver
 `eval/README.md`, sección "Auditoría de cobertura".
 
-Total de preguntas: 29.
+Total de preguntas: 30.
 
-## Núcleo (ámbito, art. 5, GPAI, Anexo I/III) (17)
+## Núcleo (ámbito, art. 5, GPAI, Anexo I/III) (18)
 
 ### `exclusion_militar` — art. 2.3
 
@@ -297,23 +297,41 @@ Enlaces:
 
 - Texto del artículo 51 — riesgo sistémico: https://artificialintelligenceact.eu/article/51/
 
-### `anexo_i_o_iii` — Anexo I / Anexo III
+### `anexo_i` — Anexo I
 
-¿El sistema es (o es componente de seguridad de) un producto ya regulado por legislación europea de seguridad (Anexo I), o su finalidad encaja en uno de los ámbitos del Anexo III (biometría, infraestructuras críticas, educación, empleo, servicios esenciales, actuación policial, migración/fronteras, justicia/procesos democráticos)?
+¿El sistema es un producto regulado por las normas europeas de seguridad (juguetes, ascensores, productos sanitarios, vehículos, máquinas…), o la pieza de la que depende su seguridad, y ese producto debe pasar la revisión de un organismo independiente antes de venderse?
 
 Ejemplos que responden **sí**:
 
-- Una bomba de insulina que ajusta la dosis con IA (Anexo I, producto sanitario), o un sistema que filtra currículos o decide promociones (Anexo III, empleo).
-- Un sistema que decide qué solicitudes de asilo se priorizan (Anexo III, migración).
+- Una bomba de insulina que ajusta la dosis con IA.
+- La IA que detiene un ascensor cuando detecta un fallo peligroso.
 
 Ejemplos que responden **no**:
 
-- Una herramienta interna de IA que resume actas de reuniones, sin encajar en ningún ámbito regulado.
+- Una función de IA que solo da comodidad o ahorra energía, y cuyo fallo no pone a nadie en peligro.
+- Un programa de gestión que no forma parte de ningún producto físico.
+
+Enlaces:
+
+- Texto del artículo 6 — reglas de clasificación: https://artificialintelligenceact.eu/article/6/
+- Texto del Anexo I — productos regulados: https://artificialintelligenceact.eu/annex/1/
+
+### `anexo_iii` — Anexo III
+
+¿Se usa en alguno de estos ámbitos: biometría, infraestructuras críticas, educación, empleo, servicios esenciales (ayudas, crédito, seguros de vida o salud, emergencias), policía, migración, justicia o elecciones?
+
+Ejemplos que responden **sí**:
+
+- Un sistema que filtra currículos o decide promociones (empleo).
+- Un sistema que decide qué solicitudes de asilo se priorizan (migración).
+
+Ejemplos que responden **no**:
+
+- Una herramienta interna de IA que resume actas de reuniones.
 - Una herramienta de traducción automática de documentos internos, que no decide nada sobre personas.
 
 Enlaces:
 
-- Texto del Anexo I — productos regulados: https://artificialintelligenceact.eu/annex/1/
 - Texto del Anexo III — casos de alto riesgo: https://artificialintelligenceact.eu/annex/3/
 
 ## Filtro del art. 6.3 (solo si aplica Anexo III) (6)
@@ -464,37 +482,37 @@ Enlaces:
 
 - Texto del artículo 50 — transparencia: https://artificialintelligenceact.eu/article/50/
 
-### `contenido_publicado` — art. 50.4
+### `es_ultrafalsificacion` — art. 50.4
 
-¿Ese contenido generado o manipulado se hace público o se distribuye fuera del entorno interno de quien lo genera?
+¿Crea o modifica imágenes, audio o vídeo que parecen reales y que alguien podría tomar por auténticos (personas, lugares, objetos o hechos que existen)?
 
 Ejemplos que responden **sí**:
 
-- Se publica en la web, en redes sociales o se envía a personas fuera de la organización.
-- Un vídeo generado que se sube a una plataforma pública.
+- Un vídeo en el que una persona real parece decir algo que no ha dicho.
+- Una foto realista de un acto en un lugar real que nunca ocurrió.
 
 Ejemplos que responden **no**:
 
-- Se usa solo internamente (borradores, pruebas, entrenamiento de otro modelo) y nunca sale de la organización.
-- Un informe generado por IA que solo circula dentro del equipo, sin publicarse.
+- Una ilustración o un dibujo que nadie confundiría con una foto.
+- Un sistema que solo genera texto.
 
 Enlaces:
 
 - Texto del artículo 50 — transparencia: https://artificialintelligenceact.eu/article/50/
 
-### `contenido_es_texto` — art. 50.4
+### `texto_interes_publico` — art. 50.4
 
-¿Ese contenido publicado es texto (no imagen, audio ni vídeo)?
+¿Genera textos que se publican para informar a la gente sobre asuntos de interés público (noticias, salud, política, avisos de una administración…)?
 
 Ejemplos que responden **sí**:
 
-- Un artículo, una noticia o un resumen generado por IA que se publica como texto.
-- Una publicación de blog institucional redactada por IA.
+- Un artículo de actualidad redactado con IA.
+- La nota de un ayuntamiento sobre un corte de agua.
 
 Ejemplos que responden **no**:
 
-- Una imagen o un vídeo generado o manipulado (posible ultrasuplantación / deepfake) — la excepción aplicable es distinta, ver el artículo.
-- Un audio con voz sintética publicado como pieza sonora.
+- La descripción de un producto en una tienda en línea.
+- Un informe que solo circula dentro del equipo.
 
 Enlaces:
 

@@ -43,7 +43,7 @@ const LABEL_TEXT: Record<ClassificationLabel, string> = {
 };
 
 /** Etiquetas que tienen algo que ganar preguntando el rol antes del plan de acción. */
-const LABELS_THAT_NEED_ROLE: ClassificationLabel[] = ["alto_riesgo"];
+const LABELS_THAT_NEED_ROLE: ClassificationLabel[] = ["alto_riesgo", "obligaciones_transparencia"];
 
 const restored = loadProgress();
 let answers: Answers = restored?.answers ?? {};
@@ -233,7 +233,7 @@ function renderResult(result: ClassificationResult) {
     ? `<ul class="obligaciones">${plan.items.map((i) => `<li><span>${i.obligation}</span><span class="ley">${i.guide}</span></li>`).join("")}</ul>`
     : "";
   const rolHtml = LABELS_THAT_NEED_ROLE.includes(result.label)
-    ? `<p>${role ? `Tu papel: ${ROLE_LABELS[role].split(" — ")[0]?.toLowerCase()}.` : "Sin un papel concreto, se listan juntas las obligaciones del proveedor y del responsable del despliegue."}</p>`
+    ? `<p>${role ? `Tu papel: ${ROLE_LABELS[role].split(" — ")[0]?.toLowerCase()}.` : "Sin un papel concreto, se listan juntas las obligaciones de quien ofrece el sistema y de quien lo usa."}</p>`
     : "";
 
   pintar(
@@ -354,7 +354,7 @@ function introHtml(): string {
         2026. Las obligaciones de alto riesgo llegan después: el
         ${APLICACION_ALTO_RIESGO.anexoIII} para los ámbitos del Anexo III y el
         ${APLICACION_ALTO_RIESGO.anexoI} para los productos ya regulados del
-        Anexo I, como máquinas o dispositivos médicos (art. 113, modificado
+        Anexo I, como juguetes o productos sanitarios (art. 113, modificado
         por el Reglamento (UE) 2026/1744).
         ${linkHtml({ label: "Texto original de 2024 en EUR-Lex", url: "https://eur-lex.europa.eu/legal-content/ES/TXT/HTML/?uri=OJ:L_202401689" })} y ${linkHtml({ label: "modificación de 2026", url: "https://eur-lex.europa.eu/legal-content/ES/TXT/HTML/?uri=CELEX%3A32026R1744" })}.
       </p>

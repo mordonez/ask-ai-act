@@ -6,7 +6,7 @@ import type { ClassificationResult } from "../src/rules/types";
 const ALTO_RIESGO: ClassificationResult = {
   label: "alto_riesgo",
   summary: "Sistema de alto riesgo.",
-  legalRefs: ["Anexo I / Anexo III"],
+  legalRefs: ["Anexo III"],
 };
 
 describe("buildCsv", () => {

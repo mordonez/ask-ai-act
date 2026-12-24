@@ -37,9 +37,11 @@ describe("recorrido", () => {
   });
 
   it("los casos de AESIA señalan el Anexo como base", () => {
-    for (const { answers } of KNOWN_CASES) {
+    for (const { id, answers } of KNOWN_CASES) {
       const pasos = buildRecorrido({ answers, result: classify(answers) }).flatMap((t) => t.pasos);
-      expect(pasos.filter((p) => p.esBase).map((p) => p.id)).toEqual(["anexo_i_o_iii"]);
+      expect(pasos.filter((p) => p.esBase).map((p) => p.id)).toEqual([
+        id === "bomba_insulina" ? "anexo_i" : "anexo_iii",
+      ]);
     }
   });
 });

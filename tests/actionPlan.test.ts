@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { buildActionPlan } from "../src/rules/actionPlan";
 import { KNOWN_CASES } from "../src/rules/cases";
 import { classify } from "../src/rules/classify";
+import type { Role } from "../src/rules/questions";
 import type { ClassificationResult } from "../src/rules/types";
 
 const ALTO_RIESGO: ClassificationResult = {
   label: "alto_riesgo",
   summary: "Sistema de alto riesgo.",
-  legalRefs: ["Anexo I / Anexo III"],
+  legalRefs: ["Anexo III"],
 };
 
 describe("buildActionPlan — alto riesgo, por rol", () => {
@@ -40,11 +41,11 @@ describe("buildActionPlan — alto riesgo, por rol", () => {
     expect(plan.nextAction).toContain("rol");
   });
 
-  it("siempre incluye la nota de plazo (Anexo III vs Anexo I)", () => {
+  it("la nota de plazo es la del anexo que aplica", () => {
     const plan = buildActionPlan(ALTO_RIESGO, "proveedor");
-    expect(plan.deadlineNote).toBeDefined();
-    expect(plan.deadlineNote).toContain("2027");
-    expect(plan.deadlineNote).toContain("2028");
+    expect(plan.deadlineNote).toContain("2 de diciembre de 2027");
+    const producto = buildActionPlan({ ...ALTO_RIESGO, legalRefs: ["Anexo I"] }, "proveedor");
+    expect(producto.deadlineNote).toContain("2 de agosto de 2028");
   });
 });
 
@@ -143,5 +144,32 @@ describe("buildActionPlan — modelo_uso_general (GPAI)", () => {
     const plan = buildActionPlan({ label: "modelo_uso_general", summary: "...", legalRefs: ["art. 53"] }, undefined);
     expect(plan.deadlineNote).toContain("2025");
     expect(plan.deadlineNote).toContain("2027");
+  });
+});
+
+describe("buildActionPlan — el art. 50 reparte las obligaciones por rol", () => {
+  const TODAS = ["art. 50.1", "art. 50.2", "art. 50.4", "art. 50.3"];
+  const textos = (label: "obligaciones_transparencia" | "alto_riesgo", role: Role) =>
+    buildActionPlan(
+      { label, summary: "...", legalRefs: label === "alto_riesgo" ? ["Anexo III", ...TODAS] : TODAS },
+      role,
+    )
+      .items.map((i) => i.obligation)
+      .join(" | ");
+
+  it.each(["obligaciones_transparencia", "alto_riesgo"] as const)("%s", (label) => {
+    expect(textos(label, "proveedor")).toMatch(/Informar de que se interactúa.*Marcar/);
+    expect(textos(label, "proveedor")).not.toMatch(/Divulgar|categorización biométrica/);
+    expect(textos(label, "responsable_despliegue")).toMatch(/Divulgar.*categorización biométrica/);
+    expect(textos(label, "responsable_despliegue")).not.toMatch(/Marcar|Informar de que se interactúa/);
+  });
+
+  it("quien solo usa ChatGPT no tiene que marcar nada: se le remite a la alfabetización (art. 4)", () => {
+    const plan = buildActionPlan(
+      { label: "obligaciones_transparencia", summary: "...", legalRefs: ["art. 50.2"] },
+      "responsable_despliegue",
+    );
+    expect(plan.items).toHaveLength(0);
+    expect(plan.nextAction).toContain("art. 4");
   });
 });

@@ -1,8 +1,7 @@
 import {
   PROHIBITED_PRACTICE_QUESTIONS,
-  Q_ANEXO_I_O_III,
-  Q_CONTENIDO_ES_TEXTO,
-  Q_CONTENIDO_PUBLICADO,
+  Q_ANEXO_I,
+  Q_ANEXO_III,
   Q_DETECTA_PATRONES,
   Q_ES_CODIGO_ABIERTO,
   Q_ES_GPAI,
@@ -19,7 +18,9 @@ import {
   Q_REVISION_EDITORIAL,
   Q_TAREA_LIMITADA,
   Q_TAREA_PREPARATORIA,
+  Q_TEXTO_INTERES_PUBLICO,
   Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES,
+  Q_ULTRAFALSIFICACION,
 } from "./questions";
 import type { Answer, Answers, ClassificationResult } from "./types";
 
@@ -187,7 +188,7 @@ type TransparencyResult =
   | { status: "missing"; id: string }
   | { status: "unclear"; question: { text: string; legalRef: string } };
 
-/** Marcador de la obligación de divulgación al publicar (art. 50.4) — no es una `Question` real, es una obligación derivada de varias respuestas (`Q_CONTENIDO_PUBLICADO`, `Q_CONTENIDO_ES_TEXTO`, `Q_REVISION_EDITORIAL`). */
+/** Obligación del art. 50.4: no es una `Question`, sale de varias respuestas. */
 const DIVULGACION_PUBLICACION = {
   id: "divulgacion_publicacion",
   text: "art. 50.4 (divulgación al publicar)",
@@ -195,19 +196,13 @@ const DIVULGACION_PUBLICACION = {
 };
 
 /**
- * El art. 50 agrupa cuatro obligaciones independientes, cada una con
- * su propio disparador: interactuar con personas (50.1), marcar
- * técnicamente el contenido generado, se publique o no (50.2), y —
- * solo si además se publica — divulgar que es generado por IA (50.4),
- * con dos regímenes de excepción distintos según el tipo de contenido
- * (revisión editorial solo para texto; el Reglamento no ofrece esa
- * excepción para imagen/audio/vídeo, así que ahí el 50.4 se asume
- * aplicable si se publica, sin ofrecer una exención que el texto legal
- * no prevé para ese caso). Y la categorización biométrica o el
- * reconocimiento de emociones expuestos a personas físicas (50.3),
- * independiente de todo lo anterior. Se preguntan por separado porque
- * pueden aplicar varias a la vez y el plan de acción necesita saber
- * cuáles exactamente, no solo si "alguna" aplica.
+ * El art. 50 agrupa cuatro obligaciones independientes: avisar de que
+ * se habla con una IA (50.1), marcar el contenido generado (50.2),
+ * divulgar las ultrafalsificaciones y los textos informativos de
+ * interés público (50.4, con la excepción de revisión editorial solo
+ * para el texto) e informar a las personas expuestas a la
+ * categorización biométrica o el reconocimiento de emociones (50.3).
+ * A quién obliga cada una lo resuelve el plan de acción.
  */
 function evaluateTransparency(answers: Answers): TransparencyResult {
   const interactua: Answer | undefined = answers[Q_INTERACTUA_CON_PERSONAS.id];
@@ -218,30 +213,24 @@ function evaluateTransparency(answers: Answers): TransparencyResult {
   if (genera === undefined) return { status: "missing", id: Q_GENERA_CONTENIDO_SINTETICO.id };
   if (genera === "no_se") return { status: "unclear", question: Q_GENERA_CONTENIDO_SINTETICO };
 
-  // El 50.4 (divulgación) solo se evalúa si además se publica —
-  // gate independiente del marcado técnico del 50.2.
   let divulgacionAplica = false;
   if (genera === "si") {
-    const publicado: Answer | undefined = answers[Q_CONTENIDO_PUBLICADO.id];
-    if (publicado === undefined) return { status: "missing", id: Q_CONTENIDO_PUBLICADO.id };
-    if (publicado === "no_se") return { status: "unclear", question: Q_CONTENIDO_PUBLICADO };
+    const ultrafalsificacion: Answer | undefined = answers[Q_ULTRAFALSIFICACION.id];
+    if (ultrafalsificacion === undefined) return { status: "missing", id: Q_ULTRAFALSIFICACION.id };
+    if (ultrafalsificacion === "no_se") return { status: "unclear", question: Q_ULTRAFALSIFICACION };
 
-    if (publicado === "si") {
-      divulgacionAplica = true; // por defecto aplica; solo el texto tiene excepción posible
-      const esTexto: Answer | undefined = answers[Q_CONTENIDO_ES_TEXTO.id];
-      if (esTexto === undefined) return { status: "missing", id: Q_CONTENIDO_ES_TEXTO.id };
-      if (esTexto === "no_se") return { status: "unclear", question: Q_CONTENIDO_ES_TEXTO };
+    const informa: Answer | undefined = answers[Q_TEXTO_INTERES_PUBLICO.id];
+    if (informa === undefined) return { status: "missing", id: Q_TEXTO_INTERES_PUBLICO.id };
+    if (informa === "no_se") return { status: "unclear", question: Q_TEXTO_INTERES_PUBLICO };
 
-      if (esTexto === "si") {
-        // Excepción de revisión editorial: solo existe para texto.
-        const revision: Answer | undefined = answers[Q_REVISION_EDITORIAL.id];
-        if (revision === undefined) return { status: "missing", id: Q_REVISION_EDITORIAL.id };
-        if (revision === "no_se") return { status: "unclear", question: Q_REVISION_EDITORIAL };
-        if (revision === "si") divulgacionAplica = false; // excepción del 50.4: no hace falta divulgarlo
-      }
-      // esTexto === "no" (imagen/audio/vídeo): no se ofrece excepción de revisión
-      // editorial — no existe para este tipo de contenido en el texto legal.
+    let textoSinRevision = false;
+    if (informa === "si") {
+      const revision: Answer | undefined = answers[Q_REVISION_EDITORIAL.id];
+      if (revision === undefined) return { status: "missing", id: Q_REVISION_EDITORIAL.id };
+      if (revision === "no_se") return { status: "unclear", question: Q_REVISION_EDITORIAL };
+      textoSinRevision = revision === "no";
     }
+    divulgacionAplica = ultrafalsificacion === "si" || textoSinRevision;
   }
 
   const biometriaEmociones: Answer | undefined = answers[Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES.id];
@@ -260,19 +249,71 @@ function evaluateTransparency(answers: Answers): TransparencyResult {
 }
 
 /**
- * El art. 2.12 excluye del Reglamento a los sistemas de código
- * abierto SALVO que acaben siendo de alto riesgo — por eso esta nota
- * solo se añade a resultados que no son alto riesgo ni uso prohibido
- * (ahí la exclusión nunca aplica). No se resuelve del todo aquí: los
- * matices exactos (sobre todo para modelos GPAI open-source, que
- * tienen su propio carve-out parcial) necesitan revisión manual —
- * ver la nota de procedencia al principio del fichero.
+ * El art. 2.12 excluye a los sistemas de código abierto salvo que sean
+ * de alto riesgo, prohibidos o entren en el art. 50: la nota solo cabe
+ * cuando no aplica nada de eso. Los modelos de uso general tienen su
+ * propia exención, la del art. 53.2 (ver `classifyGpai`).
  */
-function withOpenSourceNote(result: ClassificationResult, codigoAbierto: Answer): ClassificationResult {
-  if (codigoAbierto !== "si") return result;
+const NOTA_CODIGO_ABIERTO =
+  " (Es de código abierto: mientras no sea de alto riesgo ni entre en los art. 5 o 50, el art. 2.12 lo deja fuera del Reglamento.)";
+
+const OBLIGATION_TEXT: Record<string, string> = {
+  [Q_INTERACTUA_CON_PERSONAS.id]: "informar de la interacción con una IA",
+  [Q_GENERA_CONTENIDO_SINTETICO.id]: "marcar técnicamente el contenido generado o manipulado",
+  [DIVULGACION_PUBLICACION.id]: "divulgar al público que el contenido es generado por IA",
+  [Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES.id]:
+    "informar del funcionamiento a las personas expuestas a la categorización biométrica o el reconocimiento de emociones",
+};
+
+function obligationsText(questions: { id: string; text: string }[]): string {
+  return questions.map((q) => OBLIGATION_TEXT[q.id] ?? q.text).join(" y ");
+}
+
+/**
+ * Suma las obligaciones del art. 50 a una clasificación ya segura: se
+ * acumulan (art. 50.6). Una duda aquí no borra lo que ya se sabe.
+ */
+function addTransparency(result: ClassificationResult, answers: Answers): ClassificationResult {
+  const transparencia = evaluateTransparency(answers);
+  switch (transparencia.status) {
+    case "missing":
+      return notDetermined([transparencia.id]);
+    case "none":
+      return result;
+    case "unclear":
+      return {
+        ...result,
+        summary: `${result.summary} Falta por aclarar si además tiene obligaciones de transparencia: "${transparencia.question.text}" (${transparencia.question.legalRef}).`,
+      };
+    case "applies":
+      return {
+        ...result,
+        summary: `${result.summary} Además, tiene obligaciones de transparencia: ${obligationsText(transparencia.questions)}.`,
+        legalRefs: [...result.legalRefs, ...transparencia.questions.map((q) => q.legalRef)],
+      };
+  }
+}
+
+function altoRiesgo(legalRef: string): ClassificationResult {
+  return { label: "alto_riesgo", summary: "Sistema de alto riesgo.", legalRefs: [legalRef] };
+}
+
+function classifyGpai(riesgoSistemico: boolean, codigoAbierto: boolean): ClassificationResult {
+  if (riesgoSistemico) {
+    return {
+      label: "modelo_uso_general",
+      summary:
+        "Modelo de IA de uso general con riesgo sistémico: obligaciones adicionales de evaluación y mitigación de riesgos, ciberseguridad y notificación de incidentes, además de las obligaciones base de todo proveedor de GPAI.",
+      legalRefs: ["art. 51", "art. 55"],
+    };
+  }
+  const nota = codigoAbierto
+    ? " Al ser de código abierto, si publicas los pesos, la arquitectura y la información de uso, el art. 53.2 te libra de la documentación técnica y de la información para integradores; la política de derechos de autor y el resumen del entrenamiento siguen siendo obligatorios."
+    : "";
   return {
-    ...result,
-    summary: `${result.summary} (Es de código abierto: el art. 2.12 puede eximirte total o parcialmente de estas obligaciones — tiene matices distintos si es un modelo GPAI, este árbol no los resuelve del todo; confírmalo.)`,
+    label: "modelo_uso_general",
+    summary: `Modelo de IA de uso general (GPAI): documentación técnica del modelo, información para quienes lo integren, política de derechos de autor y resumen del contenido de entrenamiento.${nota}`,
+    legalRefs: ["art. 53"],
   };
 }
 
@@ -321,38 +362,23 @@ export function classify(answers: Answers): ClassificationResult {
     const riesgoSistemico = answers[Q_GPAI_RIESGO_SISTEMICO.id];
     if (riesgoSistemico === undefined) return notDetermined([Q_GPAI_RIESGO_SISTEMICO.id]);
     if (riesgoSistemico === "no_se") return needsReview(Q_GPAI_RIESGO_SISTEMICO);
-    const result: ClassificationResult =
-      riesgoSistemico === "si"
-        ? {
-            label: "modelo_uso_general",
-            summary:
-              "Modelo de IA de uso general con riesgo sistémico: obligaciones adicionales de evaluación y mitigación de riesgos, ciberseguridad y notificación de incidentes, además de las obligaciones base de todo proveedor de GPAI.",
-            legalRefs: ["art. 51", "art. 55"],
-          }
-        : {
-            label: "modelo_uso_general",
-            summary:
-              "Modelo de IA de uso general (GPAI): documentación técnica del modelo, información para quienes lo integren, política de derechos de autor y resumen del contenido de entrenamiento.",
-            legalRefs: ["art. 53"],
-          };
-    return withOpenSourceNote(result, codigoAbierto);
+    return addTransparency(classifyGpai(riesgoSistemico === "si", codigoAbierto === "si"), answers);
   }
 
-  const anexoIoIII = answers[Q_ANEXO_I_O_III.id];
-  if (anexoIoIII === undefined) return notDetermined([Q_ANEXO_I_O_III.id]);
-  if (anexoIoIII === "no_se") return needsReview(Q_ANEXO_I_O_III);
+  // Anexo I: el filtro del art. 6.3 no le alcanza.
+  const anexoI = answers[Q_ANEXO_I.id];
+  if (anexoI === undefined) return notDetermined([Q_ANEXO_I.id]);
+  if (anexoI === "no_se") return needsReview(Q_ANEXO_I);
+  if (anexoI === "si") return addTransparency(altoRiesgo(Q_ANEXO_I.legalRef), answers);
 
-  if (anexoIoIII === "si") {
+  const anexoIII = answers[Q_ANEXO_III.id];
+  if (anexoIII === undefined) return notDetermined([Q_ANEXO_III.id]);
+  if (anexoIII === "no_se") return needsReview(Q_ANEXO_III);
+  if (anexoIII === "si") {
     const filtro = evaluateFilter63(answers);
     if (filtro.status === "missing") return notDetermined(filtro.ids);
     if (filtro.status === "unclear") return needsReview(filtro.question);
-    if (filtro.status === "includes") {
-      return {
-        label: "alto_riesgo",
-        summary: "Sistema de alto riesgo.",
-        legalRefs: ["Anexo I / Anexo III"],
-      };
-    }
+    if (filtro.status === "includes") return addTransparency(altoRiesgo(Q_ANEXO_III.legalRef), answers);
     // filtro.status === "excludes": comprobar transparencia igualmente
   }
 
@@ -360,32 +386,16 @@ export function classify(answers: Answers): ClassificationResult {
   if (transparencia.status === "missing") return notDetermined([transparencia.id]);
   if (transparencia.status === "unclear") return needsReview(transparencia.question);
   if (transparencia.status === "applies") {
-    const refs = transparencia.questions.map((q) => q.legalRef);
-    const OBLIGATION_TEXT: Record<string, string> = {
-      [Q_INTERACTUA_CON_PERSONAS.id]: "informar de la interacción con una IA",
-      [Q_GENERA_CONTENIDO_SINTETICO.id]: "marcar técnicamente el contenido generado o manipulado",
-      [DIVULGACION_PUBLICACION.id]: "divulgar al público que el contenido es generado por IA",
-      [Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES.id]:
-        "informar del funcionamiento a las personas expuestas a la categorización biométrica o el reconocimiento de emociones",
+    return {
+      label: "obligaciones_transparencia",
+      summary: `No es de alto riesgo, pero tiene obligaciones de transparencia: ${obligationsText(transparencia.questions)}.`,
+      legalRefs: transparencia.questions.map((q) => q.legalRef),
     };
-    const obligations = transparencia.questions.map((q) => OBLIGATION_TEXT[q.id] ?? q.text).join(" y ");
-    return withOpenSourceNote(
-      {
-        label: "obligaciones_transparencia",
-        summary: `No es de alto riesgo, pero tiene obligaciones de transparencia: ${obligations}.`,
-        legalRefs: refs,
-      },
-      codigoAbierto,
-    );
   }
 
-  return withOpenSourceNote(
-    {
-      label: "sin_obligaciones_especificas",
-      summary:
-        "No es de alto riesgo ni tiene obligaciones específicas de transparencia identificadas en este árbol. Comprueba igualmente las obligaciones generales de alfabetización en IA (art. 4).",
-      legalRefs: ["art. 4"],
-    },
-    codigoAbierto,
-  );
+  return {
+    label: "sin_obligaciones_especificas",
+    summary: `No es de alto riesgo ni tiene obligaciones específicas de transparencia identificadas en este árbol. Comprueba igualmente las obligaciones generales de alfabetización en IA (art. 4).${codigoAbierto === "si" ? NOTA_CODIGO_ABIERTO : ""}`,
+    legalRefs: ["art. 4"],
+  };
 }

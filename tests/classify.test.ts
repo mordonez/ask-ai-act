@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { IN_SCOPE_NOT_GPAI, KNOWN_CASES, NOT_PROHIBITED } from "../src/rules/cases";
 import { classify } from "../src/rules/classify";
+import type { Answers } from "../src/rules/types";
+
+const EN_AMBITO_SIN_ANEXOS: Answers = {
+  ...IN_SCOPE_NOT_GPAI,
+  es_sistema_ia: "si",
+  ...NOT_PROHIBITED,
+  anexo_i: "no",
+  anexo_iii: "no",
+};
+
+const SIN_TRANSPARENCIA: Answers = {
+  interactua_con_personas: "no",
+  genera_contenido_sintetico: "no",
+  transparencia_biometria_emociones: "no",
+};
 
 describe("classify — casos reales de la guía 2 de AESIA", () => {
   for (const knownCase of KNOWN_CASES) {
@@ -72,7 +87,8 @@ describe("classify — código abierto (art. 2.12): nota añadida, nunca sustitu
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
       es_modelo_uso_general: "no",
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "no",
       transparencia_biometria_emociones: "no",
@@ -88,8 +104,12 @@ describe("classify — código abierto (art. 2.12): nota añadida, nunca sustitu
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
       es_modelo_uso_general: "no",
-      anexo_i_o_iii: "si",
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "si",
+      interactua_con_personas: "no",
+      genera_contenido_sintetico: "no",
+      transparencia_biometria_emociones: "no",
     });
     expect(result.label).toBe("alto_riesgo");
     expect(result.summary).not.toContain("código abierto");
@@ -105,6 +125,9 @@ describe("classify — modelos de IA de uso general (GPAI)", () => {
       ...NOT_PROHIBITED,
       es_modelo_uso_general: "si",
       gpai_riesgo_sistemico: "no",
+      interactua_con_personas: "no",
+      genera_contenido_sintetico: "no",
+      transparencia_biometria_emociones: "no",
     });
     expect(result.label).toBe("modelo_uso_general");
     expect(result.legalRefs).toEqual(["art. 53"]);
@@ -118,6 +141,9 @@ describe("classify — modelos de IA de uso general (GPAI)", () => {
       ...NOT_PROHIBITED,
       es_modelo_uso_general: "si",
       gpai_riesgo_sistemico: "si",
+      interactua_con_personas: "no",
+      genera_contenido_sintetico: "no",
+      transparencia_biometria_emociones: "no",
     });
     expect(result.label).toBe("modelo_uso_general");
     expect(result.legalRefs).toEqual(["art. 51", "art. 55"]);
@@ -130,8 +156,12 @@ describe("classify — modelos de IA de uso general (GPAI)", () => {
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
       es_modelo_uso_general: "no",
-      anexo_i_o_iii: "si",
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "si",
+      interactua_con_personas: "no",
+      genera_contenido_sintetico: "no",
+      transparencia_biometria_emociones: "no",
     });
     expect(result.label).toBe("alto_riesgo");
   });
@@ -186,7 +216,8 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "no",
       transparencia_biometria_emociones: "no",
@@ -199,7 +230,8 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "si",
       genera_contenido_sintetico: "no",
       transparencia_biometria_emociones: "no",
@@ -213,10 +245,12 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "si",
-      contenido_publicado: "no",
+      es_ultrafalsificacion: "no",
+      texto_interes_publico: "no",
       transparencia_biometria_emociones: "no",
     });
     expect(result.label).toBe("obligaciones_transparencia");
@@ -228,11 +262,12 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "si",
-      contenido_publicado: "si",
-      contenido_es_texto: "si",
+      es_ultrafalsificacion: "no",
+      texto_interes_publico: "si",
       revision_editorial_sustantiva: "no",
       transparencia_biometria_emociones: "no",
     });
@@ -245,11 +280,12 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "si",
-      contenido_publicado: "si",
-      contenido_es_texto: "si",
+      es_ultrafalsificacion: "no",
+      texto_interes_publico: "si",
       revision_editorial_sustantiva: "si",
       transparencia_biometria_emociones: "no",
     });
@@ -262,11 +298,12 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "si",
-      contenido_publicado: "si",
-      contenido_es_texto: "no",
+      es_ultrafalsificacion: "si",
+      texto_interes_publico: "no",
       transparencia_biometria_emociones: "no",
     });
     expect(result.label).toBe("obligaciones_transparencia");
@@ -280,7 +317,8 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "no",
       transparencia_biometria_emociones: "no",
@@ -293,11 +331,12 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "si",
       genera_contenido_sintetico: "si",
-      contenido_publicado: "si",
-      contenido_es_texto: "si",
+      es_ultrafalsificacion: "no",
+      texto_interes_publico: "si",
       revision_editorial_sustantiva: "no",
       transparencia_biometria_emociones: "no",
     });
@@ -310,11 +349,12 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "si",
       genera_contenido_sintetico: "si",
-      contenido_publicado: "si",
-      contenido_es_texto: "si",
+      es_ultrafalsificacion: "no",
+      texto_interes_publico: "si",
       revision_editorial_sustantiva: "si",
       transparencia_biometria_emociones: "no",
     });
@@ -327,7 +367,8 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "no",
       transparencia_biometria_emociones: "si",
@@ -341,7 +382,8 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "no",
       influye_materialmente: "no",
       tarea_procedimental_limitada: "si",
@@ -360,10 +402,14 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "si",
       influye_materialmente: "no",
       tarea_procedimental_limitada: "si",
+      interactua_con_personas: "no",
+      genera_contenido_sintetico: "no",
+      transparencia_biometria_emociones: "no",
     });
     expect(result.label).toBe("alto_riesgo");
   });
@@ -373,13 +419,17 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "no",
       influye_materialmente: "no",
       tarea_procedimental_limitada: "no",
       mejora_resultado_humano_terminado: "no",
       detecta_patrones_sin_sustituir: "no",
       tarea_preparatoria: "no",
+      interactua_con_personas: "no",
+      genera_contenido_sintetico: "no",
+      transparencia_biometria_emociones: "no",
     });
     expect(result.label).toBe("alto_riesgo");
   });
@@ -389,7 +439,8 @@ describe("classify — casos límite del árbol (tras la puerta del art. 2)", ()
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
+      anexo_i: "no",
+      anexo_iii: "si",
     });
     expect(result.label).toBe("no_determinado");
     expect(result.missingQuestions).toBeDefined();
@@ -446,12 +497,13 @@ describe("classify — 'no lo sé' nunca se trata como 'sí' (regresión)", () =
     expect(result.label).toBe("no_determinado");
   });
 
-  it("anexo_i_o_iii = no_se -> no_determinado, no continúa el árbol", () => {
+  it("anexo_iii = no_se -> no_determinado, no continúa el árbol", () => {
     const result = classify({
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no_se",
+      anexo_i: "no",
+      anexo_iii: "no_se",
     });
     expect(result.label).toBe("no_determinado");
   });
@@ -461,7 +513,8 @@ describe("classify — 'no lo sé' nunca se trata como 'sí' (regresión)", () =
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "no_se",
     });
     expect(result.label).toBe("no_determinado");
@@ -472,7 +525,8 @@ describe("classify — 'no lo sé' nunca se trata como 'sí' (regresión)", () =
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "no",
       influye_materialmente: "no",
       tarea_procedimental_limitada: "si",
@@ -489,7 +543,8 @@ describe("classify — 'no lo sé' nunca se trata como 'sí' (regresión)", () =
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no_se",
     });
     expect(result.label).toBe("no_determinado");
@@ -500,65 +555,24 @@ describe("classify — 'no lo sé' nunca se trata como 'sí' (regresión)", () =
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "no_se",
     });
     expect(result.label).toBe("no_determinado");
   });
 
-  it("genera contenido sintético = sí, pero falta responder si se publica -> no_determinado, no asume que no se publica", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+  it.each(["es_ultrafalsificacion", "texto_interes_publico"])("genera contenido y falta %s -> la pide", (falta) => {
+    const answers: Answers = {
+      ...EN_AMBITO_SIN_ANEXOS,
       interactua_con_personas: "no",
       genera_contenido_sintetico: "si",
-    });
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toEqual(["contenido_publicado"]);
-  });
-
-  it("contenido_publicado = no_se -> no_determinado, no asume ni que se publica ni que no", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      contenido_publicado: "no_se",
-    });
-    expect(result.label).toBe("no_determinado");
-  });
-
-  it("se publica, pero falta responder si es texto -> no_determinado, no asume el tipo de contenido", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      contenido_publicado: "si",
-    });
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toEqual(["contenido_es_texto"]);
-  });
-
-  it("contenido_es_texto = no_se -> no_determinado", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      contenido_publicado: "si",
-      contenido_es_texto: "no_se",
-    });
-    expect(result.label).toBe("no_determinado");
+      es_ultrafalsificacion: "no",
+      texto_interes_publico: "no",
+    };
+    expect(classify({ ...answers, [falta]: undefined }).missingQuestions).toEqual([falta]);
+    expect(classify({ ...answers, [falta]: "no_se" }).label).toBe("no_determinado");
   });
 
   it("es texto publicado, pero falta responder la revisión editorial -> no_determinado, no asume que no hay revisión", () => {
@@ -566,11 +580,12 @@ describe("classify — 'no lo sé' nunca se trata como 'sí' (regresión)", () =
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "si",
-      contenido_publicado: "si",
-      contenido_es_texto: "si",
+      es_ultrafalsificacion: "no",
+      texto_interes_publico: "si",
     });
     expect(result.label).toBe("no_determinado");
     expect(result.missingQuestions).toEqual(["revision_editorial_sustantiva"]);
@@ -581,11 +596,12 @@ describe("classify — 'no lo sé' nunca se trata como 'sí' (regresión)", () =
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "si",
-      contenido_publicado: "si",
-      contenido_es_texto: "si",
+      es_ultrafalsificacion: "no",
+      texto_interes_publico: "si",
       revision_editorial_sustantiva: "no_se",
     });
     expect(result.label).toBe("no_determinado");
@@ -596,11 +612,12 @@ describe("classify — 'no lo sé' nunca se trata como 'sí' (regresión)", () =
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "si",
-      contenido_publicado: "si",
-      contenido_es_texto: "no",
+      es_ultrafalsificacion: "si",
+      texto_interes_publico: "no",
     });
     expect(result.label).toBe("no_determinado");
     expect(result.missingQuestions).toEqual(["transparencia_biometria_emociones"]);
@@ -611,11 +628,80 @@ describe("classify — 'no lo sé' nunca se trata como 'sí' (regresión)", () =
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "no",
+      anexo_i: "no",
+      anexo_iii: "no",
       interactua_con_personas: "no",
       genera_contenido_sintetico: "no",
       transparencia_biometria_emociones: "no_se",
     });
     expect(result.label).toBe("no_determinado");
+  });
+});
+
+describe("classify — errores de la auditoría del 24 de diciembre de 2026", () => {
+  it("Anexo I: alto riesgo sin pasar por el filtro del art. 6.3, que solo vale para el Anexo III", () => {
+    const result = classify({
+      ...EN_AMBITO_SIN_ANEXOS,
+      ...SIN_TRANSPARENCIA,
+      anexo_i: "si",
+      anexo_iii: undefined,
+      realiza_perfilado: "no",
+      influye_materialmente: "no",
+      tarea_procedimental_limitada: "si",
+    });
+    expect(result.label).toBe("alto_riesgo");
+    expect(result.legalRefs).toEqual(["Anexo I"]);
+  });
+
+  it("alto riesgo y transparencia se acumulan (art. 50.6)", () => {
+    const answers: Answers = { ...EN_AMBITO_SIN_ANEXOS, anexo_iii: "si", realiza_perfilado: "si" };
+    expect(classify(answers).missingQuestions).toEqual(["interactua_con_personas"]);
+    const result = classify({ ...answers, ...SIN_TRANSPARENCIA, interactua_con_personas: "si" });
+    expect(result.label).toBe("alto_riesgo");
+    expect(result.legalRefs).toEqual(["Anexo III", "art. 50.1"]);
+  });
+
+  it("una duda de transparencia no borra un alto riesgo ya seguro", () => {
+    const result = classify({
+      ...EN_AMBITO_SIN_ANEXOS,
+      anexo_iii: "si",
+      realiza_perfilado: "si",
+      interactua_con_personas: "no_se",
+    });
+    expect(result.label).toBe("alto_riesgo");
+    expect(result.summary).toContain("aclarar");
+  });
+
+  it("código abierto no exime del art. 50 (art. 2.12)", () => {
+    const result = classify({
+      ...EN_AMBITO_SIN_ANEXOS,
+      ...SIN_TRANSPARENCIA,
+      es_codigo_abierto: "si",
+      interactua_con_personas: "si",
+    });
+    expect(result.label).toBe("obligaciones_transparencia");
+    expect(result.summary).not.toMatch(/exim/);
+  });
+
+  it("GPAI de código abierto: exención del art. 53.2, y nunca con riesgo sistémico", () => {
+    const answers: Answers = {
+      ...EN_AMBITO_SIN_ANEXOS,
+      ...SIN_TRANSPARENCIA,
+      es_codigo_abierto: "si",
+      es_modelo_uso_general: "si",
+    };
+    expect(classify({ ...answers, gpai_riesgo_sistemico: "no" }).summary).toContain("53.2");
+    expect(classify({ ...answers, gpai_riesgo_sistemico: "si" }).summary).not.toContain("53.2");
+  });
+
+  it("una ilustración o un texto comercial publicados no activan el art. 50.4", () => {
+    const result = classify({
+      ...EN_AMBITO_SIN_ANEXOS,
+      ...SIN_TRANSPARENCIA,
+      genera_contenido_sintetico: "si",
+      es_ultrafalsificacion: "no",
+      texto_interes_publico: "no",
+    });
+    expect(result.legalRefs).toEqual(["art. 50.2"]);
   });
 });

@@ -62,43 +62,54 @@ const IMPORTADOR_DISTRIBUIDOR_ALTO_RIESGO: ActionItem[] = [
   { obligation: "No introducir en el mercado ni distribuir si hay indicios de incumplimiento", guide: "Guía 1" },
 ];
 
+const GUIA_ART_50 = "Directrices de la Comisión sobre el art. 50";
+
 /**
- * Cada obligación de transparencia solo aparece si su disparador
- * específico está entre los `legalRefs` del resultado — no aparecen
- * todas siempre juntas. art. 50.2 (marcado técnico) y art. 50.4
- * (divulgación al publicar) son obligaciones distintas con
- * disparadores distintos desde la corrección de la auditoría de
- * cobertura (ver eval/README.md) — antes se activaban o exoneraban
- * juntas bajo un único legalRef "art. 50.2 / 50.4", lo cual exoneraba
- * incorrectamente el marcado técnico cuando solo aplicaba la excepción
- * de revisión editorial del 50.4. Ver la nota de questions.ts sobre
- * por qué se separaron.
+ * El art. 50 reparte las obligaciones: 50.1 y 50.2 son del proveedor;
+ * 50.3 y 50.4, del responsable del despliegue. Cada una aparece solo si
+ * su artículo está en los `legalRefs` y el rol es el suyo. Sin rol
+ * conocido se listan todas, diciendo de quién es cada una.
  */
-function transparenciaItems(legalRefs: string[]): ActionItem[] {
-  const items: ActionItem[] = [];
-  if (legalRefs.includes("art. 50.1")) {
-    items.push({ obligation: "Informar de que se interactúa con un sistema de IA (p. ej. chatbot)", guide: "Guía 8" });
-  }
-  if (legalRefs.includes("art. 50.2")) {
-    items.push({
-      obligation: "Marcar técnicamente (formato legible por máquina) el contenido sintético generado o manipulado",
-      guide: "Guía 8",
-    });
-  }
-  if (legalRefs.includes("art. 50.4")) {
-    items.push({
-      obligation: "Divulgar al público que el contenido publicado ha sido generado o manipulado por IA",
-      guide: "Guía 8",
-    });
-  }
-  if (legalRefs.includes("art. 50.3")) {
-    items.push({
-      obligation:
-        "Informar del funcionamiento a las personas expuestas a la categorización biométrica o el reconocimiento de emociones",
-      guide: "Guía 8",
-    });
-  }
-  return items;
+const TRANSPARENCIA: { ref: string; quien: Role; obligation: string }[] = [
+  {
+    ref: "art. 50.1",
+    quien: "proveedor",
+    obligation: "Informar de que se interactúa con un sistema de IA (p. ej. chatbot)",
+  },
+  {
+    ref: "art. 50.2",
+    quien: "proveedor",
+    obligation: "Marcar técnicamente (formato legible por máquina) el contenido sintético generado o manipulado",
+  },
+  {
+    ref: "art. 50.4",
+    quien: "responsable_despliegue",
+    obligation: "Divulgar al público que el contenido publicado ha sido generado o manipulado por IA",
+  },
+  {
+    ref: "art. 50.3",
+    quien: "responsable_despliegue",
+    obligation:
+      "Informar del funcionamiento a las personas expuestas a la categorización biométrica o el reconocimiento de emociones",
+  },
+];
+
+const DE_QUIEN: Partial<Record<Role, string>> = {
+  proveedor: "obliga al proveedor",
+  responsable_despliegue: "obliga a quien usa el sistema",
+};
+
+function transparenciaItems(legalRefs: string[], role: Role | undefined): ActionItem[] {
+  return TRANSPARENCIA.filter((t) => legalRefs.includes(t.ref) && (!role || t.quien === role)).map((t) => ({
+    obligation: role ? t.obligation : `${t.obligation} (${DE_QUIEN[t.quien]})`,
+    guide: GUIA_ART_50,
+  }));
+}
+
+function plazoAltoRiesgo(legalRefs: string[]): string {
+  return legalRefs.includes("Anexo I")
+    ? `Fecha límite: ${APLICACION_ALTO_RIESGO.anexoI} (Anexo I). Si además encaja en un ámbito del Anexo III, ${APLICACION_ALTO_RIESGO.anexoIII}.`
+    : `Fecha límite: ${APLICACION_ALTO_RIESGO.anexoIII} (Anexo III).`;
 }
 
 const GPAI_BASE: ActionItem[] = [
@@ -162,6 +173,7 @@ function altoRiesgoItems(role: Role | undefined): ActionItem[] {
 
 export function buildActionPlan(result: ClassificationResult, role: Role | undefined): ActionPlan {
   const label: ClassificationLabel = result.label;
+  const transparencia = transparenciaItems(result.legalRefs, role);
 
   switch (label) {
     case "fuera_de_ambito":
@@ -183,14 +195,16 @@ export function buildActionPlan(result: ClassificationResult, role: Role | undef
         nextAction: role
           ? "Empieza por el sistema de gestión de riesgos y la gobernanza de datos — son la base de la que dependen el resto de requisitos."
           : "Responde primero a qué rol tiene tu organización en este sistema: las obligaciones concretas dependen de ello.",
-        deadlineNote: `Fecha límite: ${APLICACION_ALTO_RIESGO.anexoIII} si el sistema está en el Anexo III, ${APLICACION_ALTO_RIESGO.anexoI} si está en el Anexo I — confirma cuál aplica a tu caso.`,
-        items: altoRiesgoItems(role),
+        deadlineNote: `${plazoAltoRiesgo(result.legalRefs)}${transparencia.length ? " Las obligaciones de transparencia ya son exigibles." : ""}`,
+        items: [...transparencia, ...altoRiesgoItems(role)],
       };
 
     case "obligaciones_transparencia":
       return {
-        nextAction: "Implementa las obligaciones de transparencia que apliquen a tu sistema, listadas abajo.",
-        items: transparenciaItems(result.legalRefs),
+        nextAction: transparencia.length
+          ? "Implementa las obligaciones de transparencia que apliquen a tu sistema, listadas abajo. Ya son exigibles."
+          : "Las obligaciones de transparencia de este sistema son de otro: con tu papel no te toca ninguna. Lo que sí te toca, si lo usas o lo desarrollas, es apoyar la formación en IA de quienes lo manejan (art. 4).",
+        items: transparencia,
       };
 
     case "modelo_uso_general": {
@@ -200,7 +214,7 @@ export function buildActionPlan(result: ClassificationResult, role: Role | undef
           "Reúne primero la documentación técnica del modelo y la política de derechos de autor — son la base del resto de obligaciones de proveedor de GPAI.",
         deadlineNote:
           "Fecha límite: 2 de agosto de 2025 para modelos nuevos; hasta el 2 de agosto de 2027 si el modelo ya estaba comercializado antes de esa fecha.",
-        items: esRiesgoSistemico ? [...GPAI_BASE, ...GPAI_RIESGO_SISTEMICO_EXTRA] : GPAI_BASE,
+        items: [...GPAI_BASE, ...(esRiesgoSistemico ? GPAI_RIESGO_SISTEMICO_EXTRA : []), ...transparencia],
       };
     }
 

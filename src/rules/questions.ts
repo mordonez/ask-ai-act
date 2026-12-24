@@ -372,22 +372,45 @@ export const Q_GPAI_RIESGO_SISTEMICO: Question = {
   ],
 };
 
-export const Q_ANEXO_I_O_III: Question = {
-  id: "anexo_i_o_iii",
-  text: "¿El sistema es (o es componente de seguridad de) un producto ya regulado por legislación europea de seguridad (Anexo I), o su finalidad encaja en uno de los ámbitos del Anexo III (biometría, infraestructuras críticas, educación, empleo, servicios esenciales, actuación policial, migración/fronteras, justicia/procesos democráticos)?",
+/**
+ * El Anexo I y el III van separados porque el filtro del art. 6.3 solo
+ * vale para el III, y porque sus obligaciones llegan en fechas distintas.
+ */
+export const Q_ANEXO_I: Question = {
+  id: "anexo_i",
+  text: "¿El sistema es un producto regulado por las normas europeas de seguridad (juguetes, ascensores, productos sanitarios, vehículos, máquinas…), o la pieza de la que depende su seguridad, y ese producto debe pasar la revisión de un organismo independiente antes de venderse?",
   examples: {
     si: [
-      "Una bomba de insulina que ajusta la dosis con IA (Anexo I, producto sanitario), o un sistema que filtra currículos o decide promociones (Anexo III, empleo).",
-      "Un sistema que decide qué solicitudes de asilo se priorizan (Anexo III, migración).",
+      "Una bomba de insulina que ajusta la dosis con IA.",
+      "La IA que detiene un ascensor cuando detecta un fallo peligroso.",
     ],
     no: [
-      "Una herramienta interna de IA que resume actas de reuniones, sin encajar en ningún ámbito regulado.",
+      "Una función de IA que solo da comodidad o ahorra energía, y cuyo fallo no pone a nadie en peligro.",
+      "Un programa de gestión que no forma parte de ningún producto físico.",
+    ],
+  },
+  legalRef: "Anexo I",
+  links: [
+    { label: "Texto del artículo 6 — reglas de clasificación", url: "https://artificialintelligenceact.eu/article/6/" },
+    { label: "Texto del Anexo I — productos regulados", url: "https://artificialintelligenceact.eu/annex/1/" },
+  ],
+};
+
+export const Q_ANEXO_III: Question = {
+  id: "anexo_iii",
+  text: "¿Se usa en alguno de estos ámbitos: biometría, infraestructuras críticas, educación, empleo, servicios esenciales (ayudas, crédito, seguros de vida o salud, emergencias), policía, migración, justicia o elecciones?",
+  examples: {
+    si: [
+      "Un sistema que filtra currículos o decide promociones (empleo).",
+      "Un sistema que decide qué solicitudes de asilo se priorizan (migración).",
+    ],
+    no: [
+      "Una herramienta interna de IA que resume actas de reuniones.",
       "Una herramienta de traducción automática de documentos internos, que no decide nada sobre personas.",
     ],
   },
-  legalRef: "Anexo I / Anexo III",
+  legalRef: "Anexo III",
   links: [
-    { label: "Texto del Anexo I — productos regulados", url: "https://artificialintelligenceact.eu/annex/1/" },
     { label: "Texto del Anexo III — casos de alto riesgo", url: "https://artificialintelligenceact.eu/annex/3/" },
   ],
 };
@@ -540,8 +563,8 @@ export const Q_INTERACTUA_CON_PERSONAS: Question = {
  * generar el contenido, se publique o no. Alguien con contenido
  * generado pero sin publicar podía concluir que no tenía ninguna
  * obligación del art. 50, cuando el marcado técnico seguía aplicando.
- * Ahora esta pregunta solo cubre el 50.2; `Q_CONTENIDO_PUBLICADO`
- * decide aparte si además se activa el 50.4.
+ * Ahora esta pregunta solo cubre el 50.2; el 50.4 lo deciden
+ * `Q_ULTRAFALSIFICACION` y `Q_TEXTO_INTERES_PUBLICO`.
  */
 export const Q_GENERA_CONTENIDO_SINTETICO: Question = {
   id: "genera_contenido_sintetico",
@@ -561,53 +584,31 @@ export const Q_GENERA_CONTENIDO_SINTETICO: Question = {
 };
 
 /**
- * Gate del art. 50.4 (obligación del responsable del despliegue de
- * divulgar al público), separado del 50.2 (marcado técnico del
- * proveedor, ya cubierto por `Q_GENERA_CONTENIDO_SINTETICO` sin
- * condición de publicación). Solo tiene sentido preguntarlo si la
- * respuesta anterior fue "sí".
+ * El art. 50.4 solo alcanza dos casos: la ultrafalsificación (imagen,
+ * audio o vídeo; definida en el art. 3.60) y el texto publicado para
+ * informar sobre asuntos de interés público. Una ilustración o un
+ * texto comercial no lo activan.
  */
-export const Q_CONTENIDO_PUBLICADO: Question = {
-  id: "contenido_publicado",
-  text: "¿Ese contenido generado o manipulado se hace público o se distribuye fuera del entorno interno de quien lo genera?",
+export const Q_ULTRAFALSIFICACION: Question = {
+  id: "es_ultrafalsificacion",
+  text: "¿Crea o modifica imágenes, audio o vídeo que parecen reales y que alguien podría tomar por auténticos (personas, lugares, objetos o hechos que existen)?",
   examples: {
     si: [
-      "Se publica en la web, en redes sociales o se envía a personas fuera de la organización.",
-      "Un vídeo generado que se sube a una plataforma pública.",
+      "Un vídeo en el que una persona real parece decir algo que no ha dicho.",
+      "Una foto realista de un acto en un lugar real que nunca ocurrió.",
     ],
-    no: [
-      "Se usa solo internamente (borradores, pruebas, entrenamiento de otro modelo) y nunca sale de la organización.",
-      "Un informe generado por IA que solo circula dentro del equipo, sin publicarse.",
-    ],
+    no: ["Una ilustración o un dibujo que nadie confundiría con una foto.", "Un sistema que solo genera texto."],
   },
   legalRef: "art. 50.4",
   links: [{ label: "Texto del artículo 50 — transparencia", url: "https://artificialintelligenceact.eu/article/50/" }],
 };
 
-/**
- * El art. 50.4 tiene dos párrafos con excepciones distintas según el
- * tipo de contenido: para imagen/audio/vídeo (posibles
- * ultrasuplantaciones), la excepción es que la obra sea manifiestamente
- * creativa/satírica/artística/de ficción (y aun así solo reduce la
- * obligación, no la elimina). Para TEXTO sobre un asunto de interés
- * público, la excepción es la revisión editorial sustantiva (ver
- * `Q_REVISION_EDITORIAL`), y esa sí elimina la obligación por completo.
- * Aplicar la excepción de revisión editorial a un vídeo/imagen sería
- * incorrecto — de ahí esta pregunta, que decide qué rama aplica.
- * Corregido tras auditoría de cobertura (ver eval/README.md).
- */
-export const Q_CONTENIDO_ES_TEXTO: Question = {
-  id: "contenido_es_texto",
-  text: "¿Ese contenido publicado es texto (no imagen, audio ni vídeo)?",
+export const Q_TEXTO_INTERES_PUBLICO: Question = {
+  id: "texto_interes_publico",
+  text: "¿Genera textos que se publican para informar a la gente sobre asuntos de interés público (noticias, salud, política, avisos de una administración…)?",
   examples: {
-    si: [
-      "Un artículo, una noticia o un resumen generado por IA que se publica como texto.",
-      "Una publicación de blog institucional redactada por IA.",
-    ],
-    no: [
-      "Una imagen o un vídeo generado o manipulado (posible ultrasuplantación / deepfake) — la excepción aplicable es distinta, ver el artículo.",
-      "Un audio con voz sintética publicado como pieza sonora.",
-    ],
+    si: ["Un artículo de actualidad redactado con IA.", "La nota de un ayuntamiento sobre un corte de agua."],
+    no: ["La descripción de un producto en una tienda en línea.", "Un informe que solo circula dentro del equipo."],
   },
   legalRef: "art. 50.4",
   links: [{ label: "Texto del artículo 50 — transparencia", url: "https://artificialintelligenceact.eu/article/50/" }],
@@ -620,13 +621,8 @@ export const Q_CONTENIDO_ES_TEXTO: Question = {
  * divulgar que es generado por IA. Verificado contra el texto oficial
  * (`sources/reglamento_ue_2024_1689_es.txt`) — un matiz importante:
  * una revisión meramente ortográfica o formal NO cuenta como revisión
- * editorial a estos efectos. Solo se pregunta cuando el contenido
- * publicado es texto (`Q_CONTENIDO_ES_TEXTO` = "sí") — para
- * imagen/audio/vídeo esta excepción no existe en el texto legal (la
- * suya es la de obra creativa/satírica, no modelada aquí: por
- * seguridad, si se publica imagen/audio/vídeo generado se asume que
- * el 50.4 aplica, sin ofrecer una exención que el Reglamento no prevé
- * para ese caso).
+ * editorial a estos efectos. Solo existe para el texto
+ * (`Q_TEXTO_INTERES_PUBLICO`), no para la ultrafalsificación.
  */
 export const Q_REVISION_EDITORIAL: Question = {
   id: "revision_editorial_sustantiva",
@@ -678,7 +674,8 @@ export const CORE_QUESTIONS: Question[] = [
   ...PROHIBITED_PRACTICE_QUESTIONS,
   Q_ES_GPAI,
   Q_GPAI_RIESGO_SISTEMICO,
-  Q_ANEXO_I_O_III,
+  Q_ANEXO_I,
+  Q_ANEXO_III,
 ];
 
 /** Sub-preguntas del filtro del artículo 6.3, solo si aplica el Anexo III. */
@@ -692,17 +689,17 @@ export const FILTER_6_3_QUESTIONS: Question[] = [
 ];
 
 /**
- * Preguntas de transparencia (art. 50), para sistemas que no son de
- * alto riesgo. `Q_CONTENIDO_PUBLICADO`, `Q_CONTENIDO_ES_TEXTO` y
- * `Q_REVISION_EDITORIAL` solo se preguntan condicionalmente (ver
+ * Preguntas de transparencia (art. 50), que se suman al alto
+ * riesgo (art. 50.6). `Q_ULTRAFALSIFICACION`, `Q_TEXTO_INTERES_PUBLICO`
+ * y `Q_REVISION_EDITORIAL` solo se preguntan condicionalmente (ver
  * `evaluateTransparency` en classify.ts) — su presencia aquí es para
  * que `QUESTIONS_BY_ID` en el wizard las encuentre por id.
  */
 export const TRANSPARENCY_QUESTIONS: Question[] = [
   Q_INTERACTUA_CON_PERSONAS,
   Q_GENERA_CONTENIDO_SINTETICO,
-  Q_CONTENIDO_PUBLICADO,
-  Q_CONTENIDO_ES_TEXTO,
+  Q_ULTRAFALSIFICACION,
+  Q_TEXTO_INTERES_PUBLICO,
   Q_REVISION_EDITORIAL,
   Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES,
 ];

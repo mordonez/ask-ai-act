@@ -19,6 +19,13 @@ export const IN_SCOPE_NOT_GPAI: Answers = {
   es_modelo_uso_general: "no",
 };
 
+/** Ninguna obligación del art. 50: las guías no la plantean en estos casos. */
+const SIN_TRANSPARENCIA: Answers = {
+  interactua_con_personas: "no",
+  genera_contenido_sintetico: "no",
+  transparencia_biometria_emociones: "no",
+};
+
 /**
  * Los 5 casos de ejemplo de la guía 2 de AESIA ("Guía práctica y
  * ejemplos para entender el Reglamento de IA", sección 2). La propia
@@ -53,12 +60,14 @@ export const KNOWN_CASES: KnownCase[] = [
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
+      ...SIN_TRANSPARENCIA,
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "no",
       influye_materialmente: "si", // determina directamente el tiempo trabajado registrado
     },
     expectedLabel: "alto_riesgo",
-    expectedLegalRefContains: "Anexo",
+    expectedLegalRefContains: "Anexo III",
   },
   {
     id: "promocion_empleados",
@@ -68,11 +77,13 @@ export const KNOWN_CASES: KnownCase[] = [
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
+      ...SIN_TRANSPARENCIA,
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "si", // evalúa parámetros de la persona empleada
     },
     expectedLabel: "alto_riesgo",
-    expectedLegalRefContains: "Anexo",
+    expectedLegalRefContains: "Anexo III",
   },
   {
     id: "ayudas_sociales",
@@ -82,11 +93,13 @@ export const KNOWN_CASES: KnownCase[] = [
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
+      ...SIN_TRANSPARENCIA,
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "si", // datos de la unidad familiar
     },
     expectedLabel: "alto_riesgo",
-    expectedLegalRefContains: "Anexo",
+    expectedLegalRefContains: "Anexo III",
   },
   {
     id: "bomba_insulina",
@@ -96,12 +109,11 @@ export const KNOWN_CASES: KnownCase[] = [
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
-      realiza_perfilado: "no",
-      influye_materialmente: "si", // decide la dosis de insulina administrada
+      ...SIN_TRANSPARENCIA,
+      anexo_i: "si", // decide la dosis: componente de seguridad de un producto sanitario
     },
     expectedLabel: "alto_riesgo",
-    expectedLegalRefContains: "Anexo",
+    expectedLegalRefContains: "Anexo I",
   },
   {
     id: "denuncias_falsas",
@@ -112,11 +124,13 @@ export const KNOWN_CASES: KnownCase[] = [
       ...IN_SCOPE_NOT_GPAI,
       es_sistema_ia: "si",
       ...NOT_PROHIBITED,
-      anexo_i_o_iii: "si",
+      ...SIN_TRANSPARENCIA,
+      anexo_i: "no",
+      anexo_iii: "si",
       realiza_perfilado: "no",
       influye_materialmente: "si", // la probabilidad calculada orienta directamente la investigación
     },
     expectedLabel: "alto_riesgo",
-    expectedLegalRefContains: "Anexo",
+    expectedLegalRefContains: "Anexo III",
   },
 ];

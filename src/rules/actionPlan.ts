@@ -1,3 +1,4 @@
+import { APLICACION_ALTO_RIESGO } from "./fechas";
 import type { Role } from "./questions";
 import type { ClassificationLabel, ClassificationResult } from "./types";
 
@@ -182,8 +183,7 @@ export function buildActionPlan(result: ClassificationResult, role: Role | undef
         nextAction: role
           ? "Empieza por el sistema de gestión de riesgos y la gobernanza de datos — son la base de la que dependen el resto de requisitos."
           : "Responde primero a qué rol tiene tu organización en este sistema: las obligaciones concretas dependen de ello.",
-        deadlineNote:
-          "Fecha límite: 2 de diciembre de 2027 si el sistema está en el Anexo III, 2 de agosto de 2028 si está en el Anexo I — confirma cuál aplica a tu caso.",
+        deadlineNote: `Fecha límite: ${APLICACION_ALTO_RIESGO.anexoIII} si el sistema está en el Anexo III, ${APLICACION_ALTO_RIESGO.anexoI} si está en el Anexo I — confirma cuál aplica a tu caso.`,
         items: altoRiesgoItems(role),
       };
 

@@ -3,24 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ask-ai-act: clasificador del Reglamento europeo de IA</title>
+    <title>¿Cómo afecta la ley europea de IA a tu empresa? | ask-ai-act</title>
+    <meta name="description" content="Contesta unas preguntas sencillas sobre cómo usáis la IA y descubre qué os exige el Reglamento europeo, qué hacer primero y para cuándo. Gratis y sin registro." />
+    <meta property="og:title" content="¿Cómo afecta la ley europea de IA a tu empresa?" />
+    <meta property="og:description" content="Unas preguntas sencillas y sales con la lista de lo que tienes que hacer. Gratis y sin registro." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://aiact.miguelordonez.com/" />
+    <meta property="og:locale" content="es_ES" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 6h11l2 4h13v17H3z' fill='%23c9dce8' stroke='%231b2a41' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/ui/estilos.css" />
   </head>
   <body>
     <header class="cabecera">
       <span class="marca">ask-ai-act</span>
-      <span>No es asesoramiento legal. <a href="https://github.com/mordonez/ask-ai-act">Código en GitHub</a></span>
+      <span>No es asesoramiento legal</span>
     </header>
-    <main id="app"></main>
-    <div class="pie">
-      <section id="history"></section>
-      <section id="resources"></section>
-      <footer>
-        Es una versión muy temprana.
-        <a href="https://github.com/mordonez/ask-ai-act/blob/main/docs/ROADMAP.md">Qué falta todavía</a>
-      </footer>
-    </div>
-    <script type="module" src="/src/ui/wizard.ts"></script>
+    <main id="app">
+      <noscript>Esta herramienta necesita JavaScript para funcionar. Las respuestas no salen de tu navegador.</noscript>
+    </main>
+    <footer class="pie" id="pie"></footer>
+    <script type="module" src="/src/ui/app.ts"></script>
   </body>
 </html>

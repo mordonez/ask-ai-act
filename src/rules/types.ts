@@ -1,69 +1,86 @@
 /**
- * Tipos del árbol de reglas de la Fase 1 (clasificador sin estado).
+ * Tipos del árbol de reglas.
  *
- * Cada pregunta y cada conclusión debe citar el artículo/anexo del
- * Reglamento (UE) 2024/1689 que la sustenta — es el principio de
- * trazabilidad de AGENTS.md. No añadas una pregunta o un resultado
- * sin su cita.
+ * Cada pregunta, cada razón y cada obligación cita el artículo o anexo
+ * del Reglamento (UE) 2024/1689 que la sustenta. No añadas ninguna sin
+ * su cita.
  */
 
-export type Answer = "si" | "no" | "no_se";
-
-/** Respuestas acumuladas por id de pregunta. */
-export type Answers = Record<string, Answer | undefined>;
-
-export interface QuestionLink {
-  label: string;
-  url: string;
-}
-
-/**
- * Ejemplos que responderían "sí" y ejemplos que responderían "no",
- * en listas separadas (no un párrafo) para que la diferencia se vea
- * de un vistazo. Más de un ejemplo por lado ayuda cuando un solo caso
- * no basta para distinguir el matiz legal de la pregunta.
- */
-export interface QuestionExamples {
-  si: string[];
-  no: string[];
-}
-
-export interface Question {
+export interface Opcion {
   id: string;
-  /** Texto de la pregunta, en lenguaje sencillo, para el wizard. */
-  text: string;
-  /** Ejemplos de caso "sí" y caso "no", opcional. */
-  examples?: QuestionExamples;
-  /** Artículo, anexo o apartado del Reglamento que motiva esta pregunta. */
-  legalRef: string;
-  /**
-   * Enlaces externos para profundizar en el artículo/anexo concreto
-   * (artificialintelligenceact.eu, principalmente) — no la fuente de
-   * la clasificación (eso es `legalRef` + el propio árbol), sino
-   * ayuda para quien quiera leer el texto real antes de responder.
-   */
-  links?: QuestionLink[];
+  texto: string;
+  /** Ejemplo o matiz, en una frase corta. */
+  ejemplo?: string;
+  /** Artículo o punto de anexo que se activa al marcarla. */
+  ref?: string;
 }
 
-export type ClassificationLabel =
-  | "fuera_de_ambito"
+export interface Pregunta {
+  id: string;
+  /** «una»: se elige y se avanza. «varias»: casillas, con «Ninguna de estas». */
+  tipo: "una" | "varias";
+  texto: string;
+  ayuda?: string;
+  opciones: Opcion[];
+  /** Por qué se pregunta, en una frase llana. */
+  porque: string;
+  /** Artículo o anexo que motiva la pregunta. */
+  ref: string;
+  /** Quién puede saberlo, para cuando la respuesta es «no estoy seguro». */
+  consultar: string;
+  /** Cómo se dice en el resultado que falta por aclarar, si la pregunta sola no se entiende. */
+  aclarar?: string;
+}
+
+/** Lo que se contesta en una pantalla. Con `duda`, lo no marcado queda sin saber. */
+export interface Respuesta {
+  marcadas: string[];
+  duda: boolean;
+}
+
+/** Respuestas por clave de paso (ver `clavePaso`). */
+export type Respuestas = Record<string, Respuesta | undefined>;
+
+export interface Paso {
+  clave: string;
+  pregunta: Pregunta;
+  /** Uso al que se refiere; sin él, la pregunta es sobre toda la empresa. */
+  uso?: string;
+}
+
+export type Papel = "proveedor" | "responsable" | "importador" | "distribuidor" | "representante";
+
+export type Etiqueta =
   | "uso_prohibido"
   | "alto_riesgo"
   | "modelo_uso_general"
+  | "no_determinado"
+  | "exencion_justificada"
   | "obligaciones_transparencia"
   | "sin_obligaciones_especificas"
-  | "no_determinado";
+  | "fuera_de_ambito";
 
-export interface ClassificationResult {
-  label: ClassificationLabel;
-  /** Frase corta para mostrar como veredicto. */
-  summary: string;
-  /** Artículo(s) o anexo(s) que sustentan la conclusión. */
-  legalRefs: string[];
-  /**
-   * Si la conclusión es "no_determinado", qué preguntas faltan por
-   * responder para poder concluir. Principio 2 de AGENTS.md: nunca
-   * inventar una clasificación cuando faltan datos.
-   */
-  missingQuestions?: string[];
+export interface Razon {
+  texto: string;
+  ref: string;
+}
+
+/** Una duda por aclarar: qué falta, quién lo sabe y en qué artículo está. */
+export interface Pendiente {
+  clave: string;
+  texto: string;
+  consultar: string;
+  ref: string;
+}
+
+/** Clasificación de un uso de IA, con lo que la justifica. */
+export interface Resultado {
+  uso: string;
+  nombre: string;
+  etiqueta: Etiqueta;
+  papeles: Papel[];
+  razones: Razon[];
+  pendientes: Pendiente[];
+  /** Ids del catálogo de `actionPlan.ts`. */
+  obligaciones: string[];
 }

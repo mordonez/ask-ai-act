@@ -18,33 +18,14 @@ Válidos para las tres fases, no negociables sin discutirlo explícitamente:
 
 **Alcance:**
 
-- Árbol de reglas determinista que cubre: prácticas prohibidas (art. 5), pertenencia a Anexo I o Anexo III, filtro del artículo 6.3, y rol en la cadena (proveedor / responsable del despliegue / importador / distribuidor / representante autorizado).
-- Wizard de preguntas en lenguaje sencillo (sí / no / no lo sé), una por pantalla.
-- Resultado final: clasificación (fuera de ámbito / uso prohibido / alto riesgo / obligaciones de transparencia / GPAI / caso que requiere revisión especializada), el artículo o anexo que la sustenta, y un plan de acción (obligaciones aplicables, fechas relevantes, guías de AESIA a consultar, próxima acción concreta).
-- Resultado exportable o copiable (aunque sea texto plano) — sin necesidad de cuenta para guardarlo.
+- La empresa marca sus Usos de IA y cada uno se clasifica por separado (ver `adr/0002-evaluar-la-empresa-por-usos.md`).
+- Árbol determinista: ámbito (arts. 2 y 3), prácticas prohibidas (art. 5), productos (Anexo I), ámbitos sensibles (Anexo III) con el filtro del art. 6.3, cambio de papel (art. 25), transparencia (art. 50) y modelos de uso general (arts. 51 a 55).
+- Resultado: una Clasificación por uso, qué hacer ya, qué llega con fecha, qué falta por aclarar, consejos y otras leyes que conviene mirar (solo se avisa).
+- Se puede volver atrás, cambiar cualquier respuesta, imprimir o guardar en PDF y descargar una tabla para Excel.
 
-**Explícitamente fuera de alcance en esta fase:** cuentas, inventario de varios sistemas persistente entre sesiones, cualquier llamada a un modelo de IA.
+**Fuera de alcance en esta fase:** cuentas, persistencia en servidor, evaluar otras leyes (RGPD, laboral, consumo) y cualquier llamada a un modelo de IA.
 
-**Entregables:**
-
-- ✅ Árbol de reglas documentado y versionado en TypeScript (`src/rules/`) — cubre art. 5 (9 prácticas prohibidas separadas), Anexo I/III, filtro art. 6.3 completo (las 4 tareas limitadas + perfilado + influencia material), y las dos obligaciones de transparencia del art. 50 (interacción y contenido generado) por separado — antes eran una sola pregunta con "o" en medio, y un sistema que solo genera contenido (sin conversar con nadie) recibía también la obligación de "informar de la interacción con una IA", que no le aplica. Caso real que lo destapó: una universidad que usa un LLM para redactar artículos institucionales.
-- ✅ Tests automáticos (Vitest, `npm test`) que verifican que los 5 casos de uso reales de la guía 2 de AESIA clasifican como "alto riesgo" con el Anexo/apartado exacto citado en el PDF. 73 tests en verde.
-- ✅ Enlaces por pregunta (`links`) al artículo/anexo exacto en artificialintelligenceact.eu, verificados que responden 200 antes de publicarlos — y una sección "Para profundizar" (`src/rules/resources.ts`) con 6 recursos generales (AI Act Explorer, comprobador de cumplimiento, resumen de alto nivel, gobernanza y aplicación de la Comisión, plan de acción de ciberseguridad e IA, informe del CGPJ sobre la ley española). Todas las preguntas menos una (la 9ª prohibición, del Reglamento 2026/1744, sin página dedicada en ese sitio) tienen al menos un enlace.
-- ✅ Ejemplos de "sí" y "no" en listas separadas (sin verde ni rojo: en el art. 5 un "sí" es la mala noticia) en vez de un párrafo, con 2 ejemplos por lado en casi todas las preguntas (antes 1+1) — para que la diferencia se vea de un vistazo, no leyendo un párrafo entero.
-- ✅ Excepción del art. 50.4 (revisión editorial sustantiva): si el contenido generado pasa por revisión humana real con responsabilidad editorial, no hace falta marcarlo. Encontrada en un experimento de validación (ver más abajo), no en uso normal — el árbol daba una obligación que no tocaba en el caso real que la destapó (una universidad redactando artículos institucionales con IA).
-- ✅ Puerta de entrada del art. 2 (exclusiones de ámbito), antes de cualquier otra pregunta: fin militar/defensa/seguridad nacional (2.3), investigación y desarrollo antes de mercado (2.6/2.8), uso personal no profesional (2.10) — las tres excluyen del Reglamento entero sin más preguntas. Código abierto (2.12) se pregunta pero no corta el árbol: solo añade una nota al resultado final, y nunca si el sistema acaba siendo alto riesgo o uso prohibido. Sin esta puerta, un sistema militar o un modelo open-source podía salir "alto riesgo" cuando el Reglamento ni le aplica — hueco real detectado en una auditoría del árbol completo, no en un caso de prueba concreto.
-- ✅ Vía de modelos de IA de uso general (GPAI, Capítulo V): pregunta si la organización es proveedora de un modelo de uso general y, si lo es, si tiene riesgo sistémico — resultado y plan de acción propios (`modelo_uso_general`), completamente al margen de la clasificación por Anexo I/III. Antes solo aparecía como una frase de refilón en el resultado "sin obligaciones específicas", nunca se determinaba de verdad.
-- ✅ Rol en la cadena (proveedor / responsable del despliegue / importador / distribuidor / representante autorizado): conectado al flujo — se pregunta después de la clasificación (cuando el resultado es alto riesgo), no antes.
-- ✅ Plan de acción (`src/rules/actionPlan.ts`): obligaciones por rol, guía de AESIA a consultar por obligación, próxima acción concreta y nota de plazo (Anexo III vs Anexo I). Contenido tomado del post del blog y de `sources/aesia/notas/`, no generado.
-- ✅ UI del wizard desplegada en [aiact.miguelordonez.com](https://aiact.miguelordonez.com), probada de principio a fin en navegador (los 3 caminos: alto riesgo con rol y plan, uso prohibido sin pregunta de rol, y el árbol completo de las 9 prácticas prohibidas una a una).
-- ✅ Las 9 prácticas prohibidas del art. 5 son preguntas separadas, no una sola pregunta con las 9 seguidas — con ejemplo de caso "sí" y caso "no" en cada una, para reducir el riesgo de que alguien conteste mal por no leer con atención un bloque largo.
-- ✅ Resultado exportable: botón "Descargar CSV" (`src/rules/exportCsv.ts`) — mismas columnas que el checklist manual que ya se usaba antes (Tipo/Descripción/Guía/Estado/Responsable/Evidencia), ya filtrado por rol y con Estado="Pendiente" listo para importar a Google Sheets/Excel. No sustituye el seguimiento (eso sigue siendo Fase 2, si llega) — solo evita rellenarlo a mano desde cero. Probado en navegador interceptando el blob real, no solo con el test unitario.
-- ✅ Bloque de contexto "Los seis resultados posibles" (`introHtml()` en `wizard.ts`), en la pantalla de inicio: los 6 resultados posibles explicados en una frase cada uno (mismos `ClassificationLabel` que usa el árbol, no categorías nuevas), qué NO hace la herramienta, y las fechas del art. 113 (las de alto riesgo, compartidas con el plan en `src/rules/fechas.ts`) con enlace al texto oficial en EUR-Lex en vez de una tabla de hitos que se desactualiza. Pensado para que alguien sin contexto previo del Reglamento entienda qué está a punto de responder sin salir de la app — motivado al comparar con dossiers externos tipo aisummitbarcelona.com/resources/eu-ai-act-explained, que sí mantienen tablas de fechas (riesgo de quedar desactualizadas).
-- ✅ Auditoría de cobertura del árbol de preguntas contra el texto oficial completo (`eval/context/arbol-preguntas.md` + `sources/reglamento_ue_2024_1689_es.txt`, ver `eval/README.md`), y las correcciones que salieron de ella:
-  - Las obligaciones de transparencia del art. 50 estaban incompletas y parcialmente conflacionadas. Ahora son cuatro preguntas/ramas independientes: 50.1 (interacción, sin cambios), 50.2 (marcado técnico del contenido generado, ya no exige que se publique — antes sí, y eso dejaba sin detectar la obligación de un proveedor con contenido generado pero no publicado), 50.4 (divulgación al publicar, con dos regímenes de excepción distintos según si el contenido es texto —revisión editorial— o imagen/audio/vídeo —sin excepción de revisión editorial en el texto legal, así que no se ofrece—), y 50.3, pregunta nueva (categorización biométrica o reconocimiento de emociones expuestos a personas físicas), un hueco real que no tenía ninguna pregunta antes.
-  - El caso real de la universidad (revisión editorial sustantiva) ya no exime de todo el art. 50: exime de la divulgación pública (50.4), pero el marcado técnico (50.2) sigue aplicando — esa excepción es del 50.4, no existe para el 50.2 en el texto legal.
-  - Ejemplo corregido en `prohibido_biometria_remota_tiempo_real`: la identificación biométrica diferida no es una "excepción tasada" del art. 5.1.h, cae fuera de ese artículo por no ser en tiempo real (régimen distinto, Anexo III).
-  - 11 preguntas nuevas de tests en `tests/classify.test.ts` y `tests/actionPlan.test.ts` cubriendo las ramas nuevas y sus "no lo sé" — 84 tests en verde (antes 73).
+**Hecho en diciembre de 2026:** auditoría legal contra el texto consolidado, corrección de cinco errores críticos y piloto rehecho.
 
 **Experimento de validación, en dos rondas (3 sept 2026), ver `eval/`:**
 
@@ -53,24 +34,19 @@ Válidos para las tres fases, no negociables sin discutirlo explícitamente:
 
 **Conclusión de las dos rondas:** un modelo con buen contexto clasifica bien y casi siempre de forma consistente, con una muestra todavía pequeña (4 casos, 2 repeticiones). No es evidencia suficiente para sustituir el árbol de reglas por un prompt único — la inconsistencia encontrada en 1 de 4 casos es justo el tipo de fallo que el árbol, por construcción, no puede tener. Sí es evidencia sólida a favor de la Fase 3 tal como está planteada: un modelo con este mismo contexto ayudando a rellenar el árbol (convertir descripción libre en respuestas estructuradas), no decidiendo la clasificación por su cuenta. Para investigar más a fondo la línea del "prompt único" haría falta más casos, más repeticiones, y probar con GPT/Gemini además de Claude (`eval/` solo prueba Claude, es la limitación explícita de este entorno).
 
-**Próximos pasos concretos de esta fase, en orden:**
+**Próximos pasos, en orden:**
 
-- ✅ Persistencia local en `localStorage` (`src/ui/storage.ts`): el progreso se guarda en cada respuesta y sobrevive a un refresco; cada evaluación completada se guarda en un histórico local (máx. 20) visible como "Evaluaciones anteriores en este navegador". Solo en el navegador de quien lo usa — no es la Fase 2. Probado en navegador real: refresco a mitad de wizard retoma en la misma pregunta; al completar, el progreso se limpia y aparece en el histórico; "Empezar de nuevo" reinicia sin borrar el histórico acumulado.
-- ✅ Nombre de empresa/sistema (opcional): primer paso antes de la primera pregunta, con "Prefiero no decirlo" para saltarlo. Identifica cada entrada del histórico ("Acme S.L. — Sistema de alto riesgo" en vez de solo la etiqueta) y aparece como subtítulo del resultado. Texto libre, así que se escapa explícitamente (`escapeHtml()`) antes de insertarlo en el HTML — probado en navegador con un intento de inyección de `<script>` en el nombre: se muestra como texto literal, no se ejecuta.
-- ✅ Interfaz «expediente» (`src/ui/estilos.css`, `src/ui/recorrido.ts`): cada respuesta queda a la vista con su artículo, el resultado señala la respuesta que cita como base, y el fondo toma el color del resultado (rosa alto riesgo/prohibido, verde fuera de ámbito/sin obligaciones, amarillo transparencia, lila GPAI). Las tres respuestas tienen el mismo peso visual y el foco pasa al título de cada pantalla.
-
-1. **Compartir el enlace fuera del propio autor y recibir el primer feedback real** — sigue siendo el criterio de éxito pendiente de esta fase, y ahora que hay estilo y persistencia no hay más excusa de "está a medio hacer" para no hacerlo.
+1. Que un jurista revise las preguntas, el árbol y el catálogo de obligaciones.
+2. Que unas cinco personas de empresa, ajenas al derecho, hagan el recorrido. Mirar sobre todo si leen bien las pantallas de prácticas prohibidas.
+3. Revisar el árbol cuando cambie la norma. Pendientes conocidos: directrices de la Comisión sobre alto riesgo (en borrador), adenda sobre prácticas prohibidas (consulta hasta el 8 de enero de 2027), ley española (el proyecto caducó en octubre de 2026) y el acto delegado del art. 2.13 (agosto de 2027).
 
 **Preguntas abiertas:**
 
-- ¿El wizard permite volver atrás y cambiar respuestas sin perder el progreso? (hoy no: cada respuesta es definitiva dentro de la sesión — la persistencia en `localStorage` del punto 1 no resuelve esto por sí sola, son cosas distintas)
-- ¿Un único idioma (es) o también inglés desde el principio?
-- ¿Cómo se comunica que esto no es asesoramiento legal, sin que el disclaimer arruine la confianza en la herramienta?
-- ~~Stack y hosting~~ → decidido, ver `ARCHITECTURE.md` (Vite + TS + Vitest, Cloudflare Pages).
+- ¿Un único idioma o también inglés?
 
 **Criterio de éxito para pasar a la fase 2:**
 
-- Alguien ajeno al proyecto completa el wizard con un caso real (o uno de los 5 casos de ejemplo) y la clasificación coincide con la esperada.
+- Alguien ajeno al proyecto completa el recorrido con un caso real (o uno de los 5 casos de ejemplo) y la clasificación coincide con la esperada.
 - El árbol de reglas pasa sus tests.
 - Al menos una persona fuera del autor lo usa y da feedback sobre si el resultado le sirvió para saber qué hacer a continuación.
 

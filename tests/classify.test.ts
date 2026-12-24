@@ -1,707 +1,418 @@
 import { describe, expect, it } from "vitest";
-import { IN_SCOPE_NOT_GPAI, KNOWN_CASES, NOT_PROHIBITED } from "../src/rules/cases";
-import { classify } from "../src/rules/classify";
-import type { Answers } from "../src/rules/types";
+import { CASOS_AESIA, DUDA, marca } from "../src/rules/cases";
+import { recorrer } from "../src/rules/classify";
+import { PREGUNTAS } from "../src/rules/questions";
+import type { Respuesta, Respuestas } from "../src/rules/types";
+import { empresa, evaluar, NINGUNA, resultado } from "./ayuda";
 
-const EN_AMBITO_SIN_ANEXOS: Answers = {
-  ...IN_SCOPE_NOT_GPAI,
-  es_sistema_ia: "si",
-  ...NOT_PROHIBITED,
-  anexo_i: "no",
-  anexo_iii: "no",
-};
+const claves = (r: Respuestas) => recorrer(r).hechos.map((p) => p.clave);
 
-const SIN_TRANSPARENCIA: Answers = {
-  interactua_con_personas: "no",
-  genera_contenido_sintetico: "no",
-  transparencia_biometria_emociones: "no",
-};
-
-describe("classify — casos reales de la guía 2 de AESIA", () => {
-  for (const knownCase of KNOWN_CASES) {
-    it(`clasifica "${knownCase.title}" como alto riesgo (${knownCase.source})`, () => {
-      const result = classify(knownCase.answers);
-      expect(result.label).toBe(knownCase.expectedLabel);
-      expect(result.legalRefs.join(" ")).toContain(knownCase.expectedLegalRefContains);
-    });
-  }
-});
-
-describe("classify — puerta de entrada del art. 2 (exclusiones de ámbito)", () => {
-  it("sin ninguna respuesta, pide la primera pregunta: la exclusión militar", () => {
-    const result = classify({});
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toContain("exclusion_militar");
-  });
-
-  it("fin exclusivamente militar/defensa -> fuera de ámbito, sin llegar a preguntar nada más", () => {
-    const result = classify({ exclusion_militar: "si" });
-    expect(result.label).toBe("fuera_de_ambito");
-    expect(result.legalRefs).toEqual(["art. 2.3"]);
-  });
-
-  it("investigación y desarrollo antes de introducir en el mercado -> fuera de ámbito", () => {
-    const result = classify({
-      exclusion_militar: "no",
-      exclusion_investigacion_desarrollo: "si",
-    });
-    expect(result.label).toBe("fuera_de_ambito");
-    expect(result.legalRefs).toEqual(["art. 2.6 / 2.8"]);
-  });
-
-  it("uso personal no profesional -> fuera de ámbito", () => {
-    const result = classify({
-      exclusion_militar: "no",
-      exclusion_investigacion_desarrollo: "no",
-      exclusion_uso_personal: "si",
-    });
-    expect(result.label).toBe("fuera_de_ambito");
-    expect(result.legalRefs).toEqual(["art. 2.10"]);
-  });
-
-  it("ninguna exclusión absoluta aplica -> sigue preguntando por código abierto antes de es_sistema_ia", () => {
-    const result = classify({
-      exclusion_militar: "no",
-      exclusion_investigacion_desarrollo: "no",
-      exclusion_uso_personal: "no",
-    });
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toEqual(["es_codigo_abierto"]);
-  });
-
-  it("no es un sistema de IA (tras pasar la puerta del art. 2) -> fuera de ámbito por el art. 3.1", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "no",
-    });
-    expect(result.label).toBe("fuera_de_ambito");
-    expect(result.legalRefs).toEqual(["art. 3.1"]);
+describe("casos de la guía 2 de AESIA", () => {
+  it.each(CASOS_AESIA)("$titulo → alto riesgo ($fuente)", ({ uso, respuestas, ref }) => {
+    const r = resultado(respuestas, uso);
+    expect(r.etiqueta).toBe("alto_riesgo");
+    expect(r.razones.map((z) => z.ref)).toContain(ref);
+    expect(r.pendientes).toEqual([]);
   });
 });
 
-describe("classify — código abierto (art. 2.12): nota añadida, nunca sustituye la clasificación", () => {
-  it("código abierto + sin obligaciones específicas -> la nota se añade al resumen", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_codigo_abierto: "si",
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      es_modelo_uso_general: "no",
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
+describe("el recorrido es corto", () => {
+  it("quien solo usa ChatGPT contesta 5 pantallas y le queda la formación", () => {
+    const respuestas = empresa({ habituales: ["textos"] }, { "textos/papel": marca("ajena") });
+    expect(claves(respuestas)).toEqual([
+      "usos",
+      "usos_sensibles",
+      "textos/papel",
+      "prohibido_personas",
+      "prohibido_biometria",
+    ]);
+    expect(resultado(respuestas, "textos")).toMatchObject({
+      etiqueta: "sin_obligaciones_especificas",
+      obligaciones: ["formacion"],
     });
-    expect(result.label).toBe("sin_obligaciones_especificas");
-    expect(result.summary).toContain("código abierto");
   });
 
-  it("código abierto pero alto riesgo -> la nota NO se añade (2.12 no exime del alto riesgo)", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_codigo_abierto: "si",
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      es_modelo_uso_general: "no",
-      anexo_i: "no",
-      anexo_iii: "si",
-      realiza_perfilado: "si",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("alto_riesgo");
-    expect(result.summary).not.toContain("código abierto");
+  it("sin IA, dos pantallas y nada que hacer", () => {
+    const respuestas = { usos: NINGUNA, usos_sensibles: NINGUNA };
+    expect(evaluar(respuestas)).toEqual({ resultados: [], pendientes: [] });
+  });
+
+  it("sin respuestas, pide la primera pregunta", () => {
+    expect(recorrer({}).actual?.clave).toBe("usos");
+  });
+
+  it("cambiar una respuesta deja de usar las que ya no vienen a cuento", () => {
+    const respuestas = empresa(
+      { habituales: ["textos"] },
+      { "textos/papel": marca("propia"), "textos/funciones": marca("habla") },
+    );
+    expect(resultado(respuestas, "textos").obligaciones).toContain("avisar_ia");
+    const cambiadas = { ...respuestas, "textos/papel": marca("ajena") };
+    expect(resultado(cambiadas, "textos").obligaciones).toEqual(["formacion"]);
   });
 });
 
-describe("classify — modelos de IA de uso general (GPAI)", () => {
-  it("proveedor de GPAI sin riesgo sistémico -> modelo_uso_general, obligaciones base (art. 53)", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_codigo_abierto: "no",
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      es_modelo_uso_general: "si",
-      gpai_riesgo_sistemico: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("modelo_uso_general");
-    expect(result.legalRefs).toEqual(["art. 53"]);
+describe("ámbito (arts. 2 y 3)", () => {
+  it.each<[string, Respuestas, string]>([
+    ["defensa", empresa({ sensibles: ["defensa"] }, { "defensa/defensa": marca("si") }), "art. 2.3"],
+    ["otro", empresa({ habituales: ["otro"] }, { "otro/es_ia": marca("no") }), "art. 3.1"],
+    ["textos", empresa({ habituales: ["textos"] }, { "textos/papel": marca("desarrollo") }), "arts. 2.6 y 2.8"],
+  ])("%s queda fuera y no se pregunta por usos prohibidos", (uso, respuestas, ref) => {
+    const r = resultado(respuestas, uso);
+    expect(r).toMatchObject({ etiqueta: "fuera_de_ambito", obligaciones: [] });
+    expect(r.razones[0]?.ref).toBe(ref);
+    expect(claves(respuestas)).not.toContain("prohibido_personas");
   });
 
-  it("proveedor de GPAI con riesgo sistémico -> obligaciones adicionales (art. 51 y 55)", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_codigo_abierto: "no",
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      es_modelo_uso_general: "si",
-      gpai_riesgo_sistemico: "si",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("modelo_uso_general");
-    expect(result.legalRefs).toEqual(["art. 51", "art. 55"]);
-  });
-
-  it("no es proveedor de GPAI -> sigue por Anexo I/III como antes, no se desvía a modelo_uso_general", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_codigo_abierto: "no",
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      es_modelo_uso_general: "no",
-      anexo_i: "no",
-      anexo_iii: "si",
-      realiza_perfilado: "si",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("alto_riesgo");
-  });
-
-  it("es GPAI pero falta responder si tiene riesgo sistémico -> no_determinado, no asume que no lo tiene", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_codigo_abierto: "no",
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      es_modelo_uso_general: "si",
-    });
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toEqual(["gpai_riesgo_sistemico"]);
+  it("defensa con usos civiles: se evalúan esos usos, sin repetir los ya marcados", () => {
+    const { resultados } = evaluar(
+      empresa(
+        { habituales: ["textos"], sensibles: ["defensa"] },
+        {
+          "textos/papel": marca("ajena"),
+          "defensa/defensa": marca("no"),
+          "defensa/uso_civil": marca("textos", "analisis"),
+          "analisis/papel": marca("ajena"),
+        },
+      ),
+    );
+    expect(resultados.map((r) => r.uso)).toEqual(["textos", "analisis"]);
   });
 });
 
-describe("classify — casos límite del árbol (tras la puerta del art. 2)", () => {
-  it("realiza una práctica prohibida -> uso prohibido, aunque no esté en ningún anexo", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      prohibido_manipulacion: "si",
-    });
-    expect(result.label).toBe("uso_prohibido");
+describe("transparencia (art. 50) según el papel", () => {
+  const caso = (uso: string, papel: string, resto: Respuestas = {}) =>
+    resultado(empresa({ habituales: [uso] }, { [`${uso}/papel`]: marca(papel), ...resto }), uso);
+
+  it("chatbot de otra empresa: la obligación es del fabricante, a quien lo usa se le aconseja comprobarlo", () => {
+    const r = caso("chatbot", "ajena");
+    expect(r.etiqueta).toBe("sin_obligaciones_especificas");
+    expect(r.obligaciones).toEqual(["formacion", "comprobar_chatbot"]);
   });
 
-  it("una sola práctica prohibida en 'sí' basta, sin necesidad de responder las otras 8", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      prohibido_manipulacion: "no",
-      prohibido_vulnerabilidades: "no",
-      prohibido_scoring_social: "si", // esta ya decide, aunque falten las 6 siguientes
-    });
-    expect(result.label).toBe("uso_prohibido");
-    expect(result.legalRefs).toContain("art. 5.1.c");
+  it("chatbot propio: avisar (50.1) y, si crea contenido, marcarlo (50.2)", () => {
+    const r = caso("chatbot", "propia", { "chatbot/redacta": marca("si") });
+    expect(r.etiqueta).toBe("obligaciones_transparencia");
+    expect(r.obligaciones).toEqual(["formacion", "avisar_ia", "marcar_contenido"]);
   });
 
-  it("faltan preguntas de prácticas prohibidas -> pide la siguiente sin contestar, en orden", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      prohibido_manipulacion: "no",
-    });
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toEqual(["prohibido_vulnerabilidades"]);
+  it("imágenes: solo hay que avisar si parecen auténticas (50.4)", () => {
+    expect(caso("imagenes", "ajena", { "imagenes/parece_real": marca("si") }).obligaciones).toContain(
+      "avisar_ultrafalsificacion",
+    );
+    expect(caso("imagenes", "ajena", { "imagenes/parece_real": marca("no") }).etiqueta).toBe(
+      "sin_obligaciones_especificas",
+    );
   });
 
-  it("no está en Anexo I/III y no tiene obligaciones de transparencia -> sin obligaciones específicas", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("sin_obligaciones_especificas");
+  it("texto de interés público: la revisión editorial libra del aviso (50.4)", () => {
+    expect(caso("informar", "ajena", { "informar/revision": marca("no") }).obligaciones).toContain("avisar_texto");
+    expect(caso("informar", "ajena", { "informar/revision": marca("si") }).obligaciones).toEqual(["formacion"]);
   });
 
-  it("no está en Anexo I/III pero interactúa con personas -> obligaciones de transparencia, solo la de interacción", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "si",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
+  it("agrupar a la gente por rasgos no sensibles: aviso (50.3) sin alto riesgo", () => {
+    const r = resultado(
+      empresa(
+        { sensibles: ["biometria"] },
+        { "biometria/papel": marca("ajena"), "biometria/detalle_biometria": marca("rasgos") },
+      ),
+      "biometria",
+    );
+    expect(r).toMatchObject({
+      etiqueta: "obligaciones_transparencia",
+      obligaciones: ["formacion", "avisar_biometria"],
     });
-    expect(result.label).toBe("obligaciones_transparencia");
-    expect(result.legalRefs).toEqual(["art. 50.1"]);
   });
 
-  it("genera contenido sintético sin publicarlo -> igualmente obligado a marcarlo técnicamente (art. 50.2 no depende de publicación, corregido tras auditoría de cobertura)", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "no",
-      texto_interes_publico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("obligaciones_transparencia");
-    expect(result.legalRefs).toEqual(["art. 50.2"]);
-  });
-
-  it("genera contenido sintético y lo publica, sin revisión editorial -> marcado (50.2) Y divulgación (50.4) a la vez", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "no",
-      texto_interes_publico: "si",
-      revision_editorial_sustantiva: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("obligaciones_transparencia");
-    expect(result.legalRefs).toEqual(["art. 50.2", "art. 50.4"]);
-  });
-
-  it("genera texto publicado CON revisión editorial sustantiva -> excepción del art. 50.4 (divulgación), pero el marcado técnico del 50.2 sigue aplicando (caso real de la universidad que redacta artículos con IA, encontrado en una prueba ciega — la excepción de revisión editorial es del 50.4, no del 50.2)", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "no",
-      texto_interes_publico: "si",
-      revision_editorial_sustantiva: "si",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("obligaciones_transparencia");
-    expect(result.legalRefs).toEqual(["art. 50.2"]);
-  });
-
-  it("publica imagen/vídeo generado (no texto) -> divulgación del 50.4 aplica siempre, sin ofrecer la excepción de revisión editorial (esa excepción no existe para este tipo de contenido)", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "si",
-      texto_interes_publico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("obligaciones_transparencia");
-    expect(result.legalRefs).toEqual(["art. 50.2", "art. 50.4"]);
-    // No debería pedir revision_editorial_sustantiva: esa excepción no aplica a imagen/audio/vídeo.
-    expect(result.missingQuestions ?? []).not.toContain("revision_editorial_sustantiva");
-  });
-
-  it("no se pregunta si se publica ni el resto de la cadena del 50.4 si no genera contenido -> no bloquea el árbol", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("sin_obligaciones_especificas");
-  });
-
-  it("interactúa Y genera contenido publicado sin revisión editorial -> las tres obligaciones a la vez (50.1, 50.2 y 50.4)", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "si",
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "no",
-      texto_interes_publico: "si",
-      revision_editorial_sustantiva: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("obligaciones_transparencia");
-    expect(result.legalRefs).toEqual(["art. 50.1", "art. 50.2", "art. 50.4"]);
-  });
-
-  it("interactúa Y genera contenido, pero con revisión editorial -> sobreviven la interacción (50.1) y el marcado (50.2), no la divulgación (50.4)", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "si",
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "no",
-      texto_interes_publico: "si",
-      revision_editorial_sustantiva: "si",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("obligaciones_transparencia");
-    expect(result.legalRefs).toEqual(["art. 50.1", "art. 50.2"]);
-  });
-
-  it("categorización biométrica o reconocimiento de emociones expuestos a personas -> obligación de transparencia del art. 50.3, independiente de que interactúe o genere contenido (hueco encontrado en la auditoría de cobertura)", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "si",
-    });
-    expect(result.label).toBe("obligaciones_transparencia");
-    expect(result.legalRefs).toEqual(["art. 50.3"]);
-  });
-
-  it("está en Anexo III, encaja en tarea limitada del art. 6.3 y no perfila ni influye -> excluido de alto riesgo", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "si",
-      realiza_perfilado: "no",
-      influye_materialmente: "no",
-      tarea_procedimental_limitada: "si",
-      mejora_resultado_humano_terminado: "no",
-      detecta_patrones_sin_sustituir: "no",
-      tarea_preparatoria: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("sin_obligaciones_especificas");
-  });
-
-  it("está en Anexo III, encaja en tarea limitada pero SÍ realiza perfilado -> sigue siendo alto riesgo", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "si",
-      realiza_perfilado: "si",
-      influye_materialmente: "no",
-      tarea_procedimental_limitada: "si",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("alto_riesgo");
-  });
-
-  it("está en Anexo III, ninguna tarea limitada aplica -> alto riesgo sin necesidad de más preguntas del filtro", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "si",
-      realiza_perfilado: "no",
-      influye_materialmente: "no",
-      tarea_procedimental_limitada: "no",
-      mejora_resultado_humano_terminado: "no",
-      detecta_patrones_sin_sustituir: "no",
-      tarea_preparatoria: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("alto_riesgo");
-  });
-
-  it("faltan respuestas del filtro 6.3 -> no_determinado, no inventa una clasificación", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "si",
-    });
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toBeDefined();
+  it("se acumula con el alto riesgo (50.6)", () => {
+    const r = resultado(
+      empresa(
+        { sensibles: ["biometria"] },
+        {
+          "biometria/papel": marca("ajena"),
+          "biometria/detalle_biometria": marca("emociones"),
+          "biometria/perfilado": marca("si"),
+          "biometria/cambio": marca("si"),
+          organizacion: marca("privada"),
+        },
+      ),
+      "biometria",
+    );
+    expect(r.etiqueta).toBe("alto_riesgo");
+    expect(r.obligaciones).toEqual(expect.arrayContaining(["avisar_biometria", "supervision"]));
   });
 });
 
-describe("classify — 'no lo sé' nunca se trata como 'sí' (regresión)", () => {
-  it("exclusion_militar = no_se -> no_determinado, no asume que no aplica", () => {
-    const result = classify({ exclusion_militar: "no_se" });
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toEqual([]);
+describe("alto riesgo: Anexo III y filtro del art. 6.3", () => {
+  const seleccion = (resto: Respuestas) =>
+    empresa(
+      { sensibles: ["seleccion"] },
+      { "seleccion/papel": marca("ajena"), "seleccion/detalle_seleccion": marca("filtra"), ...resto },
+    );
+  const FILTRO: Respuestas = { "seleccion/perfilado": marca("no"), "seleccion/influye": marca("no") };
+  const FIN: Respuestas = { "seleccion/cambio": marca("si"), organizacion: marca("privada") };
+
+  it("perfilar personas es siempre alto riesgo, sin más preguntas del filtro", () => {
+    const respuestas = seleccion({ "seleccion/perfilado": marca("si"), ...FIN });
+    expect(resultado(respuestas, "seleccion").etiqueta).toBe("alto_riesgo");
+    expect(claves(respuestas)).not.toContain("seleccion/influye");
   });
 
-  it("es_codigo_abierto = no_se -> no_determinado", () => {
-    const result = classify({
-      exclusion_militar: "no",
-      exclusion_investigacion_desarrollo: "no",
-      exclusion_uso_personal: "no",
-      es_codigo_abierto: "no_se",
+  it("lectura prudente: si influye en la decisión es alto riesgo, y se dice", () => {
+    const r = resultado(
+      seleccion({ "seleccion/perfilado": marca("no"), "seleccion/influye": marca("si"), ...FIN }),
+      "seleccion",
+    );
+    expect(r.etiqueta).toBe("alto_riesgo");
+    expect(r.razones.at(-1)?.texto).toContain("lectura prudente");
+  });
+
+  it("una tarea menor que no influye queda fuera, y quien la usa pide la evaluación al proveedor", () => {
+    const r = resultado(seleccion({ ...FILTRO, "seleccion/tarea_menor": marca("procedimiento") }), "seleccion");
+    expect(r).toMatchObject({ etiqueta: "sin_obligaciones_especificas" });
+    expect(r.obligaciones).toContain("pedir_evaluacion");
+  });
+
+  it("quien la crea y se acoge al filtro tiene que documentarlo y registrarlo (arts. 6.4 y 49.2)", () => {
+    const r = resultado(
+      seleccion({
+        ...FILTRO,
+        "seleccion/papel": marca("venta"),
+        "seleccion/tarea_menor": marca("procedimiento"),
+        "seleccion/funciones": NINGUNA,
+      }),
+      "seleccion",
+    );
+    expect(r.etiqueta).toBe("exencion_justificada");
+    expect(r.obligaciones).toEqual(["documentar_exclusion", "formacion"]);
+  });
+
+  it("si no es ninguna de las cuatro tareas menores, sigue siendo alto riesgo", () => {
+    expect(resultado(seleccion({ ...FILTRO, "seleccion/tarea_menor": NINGUNA, ...FIN }), "seleccion").etiqueta).toBe(
+      "alto_riesgo",
+    );
+  });
+
+  it("solo redactar la oferta no entra en el Anexo III", () => {
+    const r = resultado(seleccion({ "seleccion/detalle_seleccion": marca("redacta") }), "seleccion");
+    expect(r.etiqueta).toBe("sin_obligaciones_especificas");
+  });
+
+  it("usar ChatGPT para puntuar currículos te hace también proveedor (art. 25.1)", () => {
+    const r = resultado(
+      seleccion({
+        "seleccion/perfilado": marca("si"),
+        "seleccion/cambio": marca("no"),
+        "seleccion/funciones": NINGUNA,
+        organizacion: marca("privada"),
+      }),
+      "seleccion",
+    );
+    expect(r.papeles).toEqual(["proveedor", "responsable"]);
+    expect(r.obligaciones).toEqual(expect.arrayContaining(["riesgos", "supervision"]));
+  });
+
+  it("evaluación de derechos fundamentales: sector público, crédito y seguros; no una empresa que selecciona (art. 27)", () => {
+    const con = (tipo: string) =>
+      resultado(seleccion({ "seleccion/perfilado": marca("si"), ...FIN, organizacion: marca(tipo) }), "seleccion")
+        .obligaciones;
+    expect(con("privada")).not.toContain("impacto_derechos");
+    expect(con("servicio_publico")).toContain("impacto_derechos");
+    expect(con("publica")).toEqual(expect.arrayContaining(["impacto_derechos", "registro_publico"]));
+
+    const credito = empresa(
+      { sensibles: ["credito"] },
+      {
+        "credito/papel": marca("ajena"),
+        "credito/detalle_credito": marca("solvencia"),
+        "credito/perfilado": marca("si"),
+        "credito/cambio": marca("si"),
+        organizacion: marca("privada"),
+      },
+    );
+    expect(resultado(credito, "credito").obligaciones).toContain("impacto_derechos");
+  });
+
+  it("importador, distribuidor y representante reciben solo lo suyo", () => {
+    for (const [papel, obligacion] of [
+      ["importador", "importar"],
+      ["distribuidor", "distribuir"],
+      ["representante", "representar"],
+    ] as const) {
+      const r = resultado(
+        seleccion({
+          "seleccion/papel": marca("intermediario"),
+          "seleccion/intermediario": marca(papel),
+          "seleccion/perfilado": marca("si"),
+          "seleccion/cambio": marca("si"),
+        }),
+        "seleccion",
+      );
+      expect(r).toMatchObject({ etiqueta: "alto_riesgo", obligaciones: [obligacion] });
+    }
+  });
+});
+
+describe("alto riesgo: productos del Anexo I (art. 6.1)", () => {
+  const producto = (tipo: string, seguridad: string, terceros?: string) =>
+    resultado(
+      empresa(
+        { sensibles: ["producto"] },
+        {
+          "producto/papel": marca("venta"),
+          "producto/producto": marca(tipo),
+          "producto/seguridad": marca(seguridad),
+          "producto/terceros": terceros ? marca(terceros) : undefined,
+          "producto/funciones": NINGUNA,
+        },
+      ),
+      "producto",
+    );
+
+  it("hacen falta las dos condiciones: seguridad y revisión independiente", () => {
+    expect(producto("sanitario", "si", "si").etiqueta).toBe("alto_riesgo");
+    expect(producto("sanitario", "no").etiqueta).toBe("sin_obligaciones_especificas");
+    expect(producto("sanitario", "si", "no").etiqueta).toBe("sin_obligaciones_especificas");
+  });
+
+  it("máquinas y transporte (sección B) siguen su norma sectorial (art. 2.2)", () => {
+    expect(producto("maquina", "si", "si")).toMatchObject({
+      etiqueta: "alto_riesgo",
+      obligaciones: ["norma_sectorial"],
     });
-    expect(result.label).toBe("no_determinado");
+  });
+});
+
+describe("modelos de uso general (arts. 51 a 55)", () => {
+  const modelo = (general: Respuesta, sistemico?: Respuesta, abierto?: Respuesta) =>
+    resultado(
+      empresa(
+        { habituales: ["modelo"] },
+        {
+          "modelo/general": general,
+          "modelo/fecha_modelo": marca("despues"),
+          "modelo/sistemico": sistemico,
+          "modelo/abierto": abierto,
+        },
+      ),
+      "modelo",
+    );
+  const BASE = ["modelo_documentacion", "modelo_integradores", "modelo_autor", "modelo_resumen"];
+
+  it("cerrado: las cuatro obligaciones base", () => {
+    expect(modelo(marca("si"), marca("no"), marca("no")).obligaciones).toEqual(BASE);
+  });
+  it("abierto: se libra de dos (art. 53.2)", () => {
+    expect(modelo(marca("si"), marca("no"), marca("si")).obligaciones).toEqual(["modelo_autor", "modelo_resumen"]);
+  });
+  it("con riesgo sistémico no hay exención, ni se pregunta si es abierto", () => {
+    expect(modelo(marca("si"), marca("si")).obligaciones).toEqual([...BASE, "modelo_notificar", "modelo_sistemico"]);
+  });
+  it("de una sola tarea: no es de uso general", () => {
+    expect(modelo(marca("no"))).toMatchObject({ etiqueta: "sin_obligaciones_especificas", obligaciones: [] });
+  });
+  it("si no saben si es de los más potentes, se mantiene lo seguro y queda la duda", () => {
+    const r = modelo(marca("si"), DUDA, marca("no"));
+    expect(r).toMatchObject({ etiqueta: "modelo_uso_general", obligaciones: BASE });
+    expect(r.pendientes.map((p) => p.clave)).toEqual(["modelo/sistemico"]);
+  });
+});
+
+describe("prácticas prohibidas (art. 5)", () => {
+  it("cada práctica marcada es un resultado con su letra", () => {
+    const { resultados } = evaluar(
+      empresa(
+        { habituales: ["textos"] },
+        { "textos/papel": marca("ajena"), prohibido_personas: marca("puntuacion", "intimo") },
+      ),
+    );
+    expect(resultados.filter((r) => r.etiqueta === "uso_prohibido").map((r) => r.razones[0]?.ref)).toEqual([
+      "art. 5.1.c",
+      "art. 5.1.b bis",
+    ]);
   });
 
-  it("es_sistema_ia = no_se -> no_determinado, NO fuera_de_ambito ni alto_riesgo", () => {
-    const result = classify({ ...IN_SCOPE_NOT_GPAI, es_sistema_ia: "no_se" });
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toEqual([]);
+  it("marcar una y dudar del resto: la marcada es segura y la duda se conserva", () => {
+    const { resultados, pendientes } = evaluar(
+      empresa(
+        { habituales: ["textos"] },
+        { "textos/papel": marca("ajena"), prohibido_personas: { marcadas: ["manipular"], duda: true } },
+      ),
+    );
+    expect(resultados.some((r) => r.etiqueta === "uso_prohibido")).toBe(true);
+    expect(pendientes.map((p) => p.clave)).toEqual(["prohibido_personas"]);
   });
 
-  it("una práctica prohibida = no_se -> no_determinado, NO uso_prohibido", () => {
-    const result = classify({ ...IN_SCOPE_NOT_GPAI, es_sistema_ia: "si", prohibido_manipulacion: "no_se" });
-    expect(result.label).toBe("no_determinado");
+  it("están las diez letras del artículo 5.1", () => {
+    const refs = PREGUNTAS.filter((p) => p.id.startsWith("prohibido"))
+      .flatMap((p) => p.opciones.map((o) => o.ref?.replace("art. 5.1.", "")))
+      .sort();
+    expect(refs).toEqual(["a", "b", "b bis", "b ter", "c", "d", "e", "f", "g", "h"]);
   });
+});
 
-  it("una práctica prohibida = no_se, pero otra posterior = sí -> sigue siendo uso_prohibido (el 'sí' no espera a que se aclare el 'no lo sé')", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      prohibido_manipulacion: "no_se",
-      prohibido_vulnerabilidades: "no",
-      prohibido_scoring_social: "si",
-    });
-    expect(result.label).toBe("uso_prohibido");
-  });
-
-  it("es_modelo_uso_general = no_se -> no_determinado, no asume que no es GPAI", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_codigo_abierto: "no",
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      es_modelo_uso_general: "no_se",
-    });
-    expect(result.label).toBe("no_determinado");
-  });
-
-  it("anexo_iii = no_se -> no_determinado, no continúa el árbol", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no_se",
-    });
-    expect(result.label).toBe("no_determinado");
-  });
-
-  it("realiza_perfilado = no_se dentro del filtro 6.3 -> no_determinado, no concluye alto_riesgo ni lo excluye", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "si",
-      realiza_perfilado: "no_se",
-    });
-    expect(result.label).toBe("no_determinado");
-  });
-
-  it("una tarea limitada = no_se, pero ya hay otra = sí -> el filtro igualmente excluye (el 'no_se' no bloquea si ya hay 'sí')", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "si",
-      realiza_perfilado: "no",
-      influye_materialmente: "no",
-      tarea_procedimental_limitada: "si",
-      mejora_resultado_humano_terminado: "no_se",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no",
-    });
-    expect(result.label).toBe("sin_obligaciones_especificas");
-  });
-
-  it("interactua_con_personas = no_se -> no_determinado, no concluye ni obligaciones_transparencia ni sin_obligaciones", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no_se",
-    });
-    expect(result.label).toBe("no_determinado");
-  });
-
-  it("interactua_con_personas = no, genera_contenido_sintetico = no_se -> no_determinado (no basta con que la primera sea 'no')", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no_se",
-    });
-    expect(result.label).toBe("no_determinado");
-  });
-
-  it.each(["es_ultrafalsificacion", "texto_interes_publico"])("genera contenido y falta %s -> la pide", (falta) => {
-    const answers: Answers = {
-      ...EN_AMBITO_SIN_ANEXOS,
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "no",
-      texto_interes_publico: "no",
+describe("«no estoy seguro» nunca es ni sí ni no", () => {
+  it("con todo en duda se llega al final sin inventar ninguna conclusión", () => {
+    const conTodoMarcado: Respuestas = {
+      usos: marca("textos", "chatbot", "imagenes", "informar", "analisis", "modelo", "otro"),
+      usos_sensibles: marca(
+        "seleccion",
+        "plantilla",
+        "credito",
+        "educacion",
+        "biometria",
+        "ayudas",
+        "infraestructura",
+        "autoridad",
+        "producto",
+        "defensa",
+      ),
     };
-    expect(classify({ ...answers, [falta]: undefined }).missingQuestions).toEqual([falta]);
-    expect(classify({ ...answers, [falta]: "no_se" }).label).toBe("no_determinado");
+    const respuestas = new Proxy(conTodoMarcado, { get: (r, clave: string) => r[clave] ?? DUDA });
+    const { resultados } = evaluar(respuestas);
+    expect(resultados).toHaveLength(17);
+    expect(resultados.flatMap((r) => r.obligaciones)).toEqual([]);
+    for (const r of resultados) {
+      expect(r.etiqueta).toBe("no_determinado");
+      expect(r.pendientes.length).toBeGreaterThan(0);
+    }
   });
 
-  it("es texto publicado, pero falta responder la revisión editorial -> no_determinado, no asume que no hay revisión", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "no",
-      texto_interes_publico: "si",
-    });
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toEqual(["revision_editorial_sustantiva"]);
-  });
+  it.each(["seleccion/perfilado", "seleccion/influye", "seleccion/tarea_menor", "seleccion/detalle_seleccion"])(
+    "duda en %s: no se determina, y dice a quién preguntar",
+    (clave) => {
+      const respuestas = empresa(
+        { sensibles: ["seleccion"] },
+        {
+          "seleccion/papel": marca("ajena"),
+          "seleccion/detalle_seleccion": marca("filtra"),
+          "seleccion/perfilado": marca("no"),
+          "seleccion/influye": marca("no"),
+          "seleccion/tarea_menor": marca("mejora"),
+          [clave]: DUDA,
+        },
+      );
+      const r = resultado(respuestas, "seleccion");
+      expect(r.etiqueta).toBe("no_determinado");
+      expect(r.obligaciones).toContain("formacion"); // lo seguro se mantiene
+      expect(r.pendientes).toHaveLength(1);
+      expect(r.pendientes[0]).toMatchObject({ clave, consultar: expect.stringMatching(/.+/) });
+    },
+  );
 
-  it("revision_editorial_sustantiva = no_se -> no_determinado, no asume ni que hay revisión ni que no la hay", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "no",
-      texto_interes_publico: "si",
-      revision_editorial_sustantiva: "no_se",
-    });
-    expect(result.label).toBe("no_determinado");
-  });
-
-  it("no es texto (imagen/audio/vídeo) publicado -> no pide revisión editorial, esa excepción no existe para este tipo de contenido; falta transparencia_biometria_emociones para concluir", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "si",
-      texto_interes_publico: "no",
-    });
-    expect(result.label).toBe("no_determinado");
-    expect(result.missingQuestions).toEqual(["transparencia_biometria_emociones"]);
-  });
-
-  it("transparencia_biometria_emociones = no_se -> no_determinado", () => {
-    const result = classify({
-      ...IN_SCOPE_NOT_GPAI,
-      es_sistema_ia: "si",
-      ...NOT_PROHIBITED,
-      anexo_i: "no",
-      anexo_iii: "no",
-      interactua_con_personas: "no",
-      genera_contenido_sintetico: "no",
-      transparencia_biometria_emociones: "no_se",
-    });
-    expect(result.label).toBe("no_determinado");
-  });
-});
-
-describe("classify — errores de la auditoría del 24 de diciembre de 2026", () => {
-  it("Anexo I: alto riesgo sin pasar por el filtro del art. 6.3, que solo vale para el Anexo III", () => {
-    const result = classify({
-      ...EN_AMBITO_SIN_ANEXOS,
-      ...SIN_TRANSPARENCIA,
-      anexo_i: "si",
-      anexo_iii: undefined,
-      realiza_perfilado: "no",
-      influye_materialmente: "no",
-      tarea_procedimental_limitada: "si",
-    });
-    expect(result.label).toBe("alto_riesgo");
-    expect(result.legalRefs).toEqual(["Anexo I"]);
-  });
-
-  it("alto riesgo y transparencia se acumulan (art. 50.6)", () => {
-    const answers: Answers = { ...EN_AMBITO_SIN_ANEXOS, anexo_iii: "si", realiza_perfilado: "si" };
-    expect(classify(answers).missingQuestions).toEqual(["interactua_con_personas"]);
-    const result = classify({ ...answers, ...SIN_TRANSPARENCIA, interactua_con_personas: "si" });
-    expect(result.label).toBe("alto_riesgo");
-    expect(result.legalRefs).toEqual(["Anexo III", "art. 50.1"]);
-  });
-
-  it("una duda de transparencia no borra un alto riesgo ya seguro", () => {
-    const result = classify({
-      ...EN_AMBITO_SIN_ANEXOS,
-      anexo_iii: "si",
-      realiza_perfilado: "si",
-      interactua_con_personas: "no_se",
-    });
-    expect(result.label).toBe("alto_riesgo");
-    expect(result.summary).toContain("aclarar");
-  });
-
-  it("código abierto no exime del art. 50 (art. 2.12)", () => {
-    const result = classify({
-      ...EN_AMBITO_SIN_ANEXOS,
-      ...SIN_TRANSPARENCIA,
-      es_codigo_abierto: "si",
-      interactua_con_personas: "si",
-    });
-    expect(result.label).toBe("obligaciones_transparencia");
-    expect(result.summary).not.toMatch(/exim/);
-  });
-
-  it("GPAI de código abierto: exención del art. 53.2, y nunca con riesgo sistémico", () => {
-    const answers: Answers = {
-      ...EN_AMBITO_SIN_ANEXOS,
-      ...SIN_TRANSPARENCIA,
-      es_codigo_abierto: "si",
-      es_modelo_uso_general: "si",
-    };
-    expect(classify({ ...answers, gpai_riesgo_sistemico: "no" }).summary).toContain("53.2");
-    expect(classify({ ...answers, gpai_riesgo_sistemico: "si" }).summary).not.toContain("53.2");
-  });
-
-  it("una ilustración o un texto comercial publicados no activan el art. 50.4", () => {
-    const result = classify({
-      ...EN_AMBITO_SIN_ANEXOS,
-      ...SIN_TRANSPARENCIA,
-      genera_contenido_sintetico: "si",
-      es_ultrafalsificacion: "no",
-      texto_interes_publico: "no",
-    });
-    expect(result.legalRefs).toEqual(["art. 50.2"]);
+  it("no saber el papel no borra un alto riesgo ya seguro", () => {
+    const r = resultado(
+      empresa(
+        { sensibles: ["seleccion"] },
+        {
+          "seleccion/papel": DUDA,
+          "seleccion/detalle_seleccion": marca("filtra"),
+          "seleccion/perfilado": marca("si"),
+        },
+      ),
+      "seleccion",
+    );
+    expect(r).toMatchObject({ etiqueta: "alto_riesgo", obligaciones: [] });
+    expect(r.pendientes.map((p) => p.clave)).toEqual(["seleccion/papel"]);
   });
 });

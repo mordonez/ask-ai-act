@@ -1,63 +1,44 @@
 import { describe, expect, it } from "vitest";
-import {
-  CORE_QUESTIONS,
-  FILTER_6_3_QUESTIONS,
-  Q_PROHIBIDO_CONTENIDO_INTIMO,
-  TRANSPARENCY_QUESTIONS,
-} from "../src/rules/questions";
-import { GENERAL_RESOURCES } from "../src/rules/resources";
+import { PREGUNTAS } from "../src/rules/questions";
+import { enlaceLegal, RECURSOS } from "../src/rules/resources";
 
-const ALL_QUESTIONS = [...CORE_QUESTIONS, ...FILTER_6_3_QUESTIONS, ...TRANSPARENCY_QUESTIONS];
+const palabras = (texto: string) => texto.split(/\s+/).length;
 
-describe("preguntas — enlaces bien formados", () => {
-  it("toda pregunta salvo prohibido_contenido_intimo tiene al menos un enlace (no hay página dedicada para el Reglamento 2026/1744)", () => {
-    const sinEnlaces = ALL_QUESTIONS.filter((q) => !q.links || q.links.length === 0);
-    expect(sinEnlaces.map((q) => q.id)).toEqual([Q_PROHIBIDO_CONTENIDO_INTIMO.id]);
+describe("preguntas en lenguaje llano", () => {
+  it.each(PREGUNTAS.map((p) => [p.id, p] as const))("%s: corta, justificada y con su cita", (_, p) => {
+    expect(palabras(p.texto)).toBeLessThanOrEqual(16);
+    for (const o of p.opciones) expect(palabras(o.texto), o.texto).toBeLessThanOrEqual(24);
+    expect(p.ref).toMatch(/^(arts?\. \d+|Anexo [IVX]+)/);
+    expect(p.porque.length).toBeGreaterThan(0);
+    expect(p.consultar.length).toBeGreaterThan(0);
   });
 
-  it("cada enlace tiene label no vacío y url https:// válida", () => {
-    for (const question of ALL_QUESTIONS) {
-      for (const link of question.links ?? []) {
-        expect(link.label.length).toBeGreaterThan(0);
-        expect(link.url).toMatch(/^https:\/\/.+/);
-      }
-    }
+  it("los ids no se repiten", () => {
+    const ids = PREGUNTAS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const p of PREGUNTAS) expect(new Set(p.opciones.map((o) => o.id)).size).toBe(p.opciones.length);
   });
 
-  it("no hay urls duplicadas con label distinto dentro de la misma pregunta", () => {
-    for (const question of ALL_QUESTIONS) {
-      const urls = (question.links ?? []).map((l) => l.url);
-      expect(new Set(urls).size).toBe(urls.length);
+  it("sin jerga legal en lo que se pregunta", () => {
+    const jerga = /proveedor de|responsable del despliegue|introducir en el mercado|puesta en servicio|persona física/i;
+    for (const p of PREGUNTAS) {
+      for (const texto of [p.texto, ...p.opciones.map((o) => o.texto)]) expect(texto).not.toMatch(jerga);
     }
   });
 });
 
-describe("preguntas — ejemplos de sí/no", () => {
-  it("toda pregunta tiene al menos un ejemplo de 'sí'", () => {
-    const sinSi = ALL_QUESTIONS.filter((q) => !q.examples || q.examples.si.length === 0);
-    expect(sinSi.map((q) => q.id)).toEqual([]);
+describe("enlaces legales", () => {
+  it.each([
+    ["art. 26.7", "#art_26"],
+    ["arts. 43, 47 y 48", "#art_43"],
+    ["art. 5.1.b bis", "#art_5"],
+    ["Anexo III, punto 4.a", "#anx_III"],
+    ["Anexo I, sección A", "#anx_I"],
+  ])("%s → %s", (ref, ancla) => {
+    expect(enlaceLegal(ref).endsWith(ancla)).toBe(true);
   });
 
-  it("toda pregunta tiene al menos un ejemplo de 'no'", () => {
-    const sinNo = ALL_QUESTIONS.filter((q) => !q.examples || q.examples.no.length === 0);
-    expect(sinNo.map((q) => q.id)).toEqual([]);
-  });
-
-  it("la mayoría de preguntas tiene 2 o más ejemplos por lado, no solo uno", () => {
-    const conUnSoloSi = ALL_QUESTIONS.filter((q) => q.examples && q.examples.si.length < 2).length;
-    const conUnSoloNo = ALL_QUESTIONS.filter((q) => q.examples && q.examples.no.length < 2).length;
-    // Solo prohibido_contenido_intimo debería quedarse corto (un "sí" real distinto no siempre existe para las 8 letras del art. 5, pero sí debería haberlo para casi todas).
-    expect(conUnSoloSi).toBeLessThanOrEqual(1);
-    expect(conUnSoloNo).toBeLessThanOrEqual(1);
-  });
-});
-
-describe("recursos generales", () => {
-  it("6 recursos, todos con label y url https:// válidos", () => {
-    expect(GENERAL_RESOURCES).toHaveLength(6);
-    for (const link of GENERAL_RESOURCES) {
-      expect(link.label.length).toBeGreaterThan(0);
-      expect(link.url).toMatch(/^https:\/\/.+/);
-    }
+  it("todos los recursos son https", () => {
+    for (const r of RECURSOS) expect(r.url).toMatch(/^https:\/\//);
   });
 });

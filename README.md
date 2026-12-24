@@ -1,30 +1,21 @@
 # ask-ai-act
 
-Clasificador abierto y en español para convertir el Reglamento europeo de Inteligencia Artificial en una evaluación trazable y un plan de acción.
+Averigua en unas pocas preguntas cómo afecta el Reglamento europeo de Inteligencia Artificial a tu empresa y qué tienes que hacer. Abierto, en español y sin registro.
 
 **[Probar la demo](https://aiact.miguelordonez.com)**
 
 ## Qué hace
 
-- Guía la evaluación de un sistema de IA mediante preguntas sencillas.
-- Clasifica el caso con un árbol de reglas determinista.
-- Muestra las respuestas y referencias legales que justifican el resultado.
-- Si el sistema es de alto riesgo, identifica el rol de la organización y genera un plan de acción.
-- Si faltan datos, indica qué preguntas siguen sin respuesta en vez de inventar una conclusión.
+- Pregunta para qué usa la IA una empresa, en lenguaje llano. Quien solo usa ChatGPT contesta 5 pantallas.
+- Clasifica cada uso con un árbol de reglas determinista y enseña el artículo que lo sustenta.
+- Da un plan: qué hacer ya, qué llega con fecha y qué falta por aclarar. Se imprime o se descarga para Excel.
+- Si no sabes algo, sigues hasta el final y te dice quién puede saberlo, en vez de inventar una conclusión.
 
-El árbol está probado contra los cinco casos de ejemplo de la guía 2 de AESIA.
+El árbol está probado contra los cinco casos de ejemplo de la guía 2 de AESIA y contrastado con el texto del Reglamento consolidado a 27 de julio de 2026.
 
 ## Estado
 
-🚧 **Fase 1, versión temprana.**
-
-El clasificador funciona, está desplegado y cuenta con 34 tests automatizados. Todavía faltan:
-
-- copiar o exportar el resultado;
-- mejorar el diseño del wizard;
-- permitir volver atrás y cambiar respuestas.
-
-Esta fase no incluye cuentas, persistencia, inventario de varios sistemas ni llamadas a modelos de IA.
+🚧 **Fase 1, piloto.** Ningún jurista ha validado todavía las reglas. No incluye cuentas, servidor ni llamadas a modelos de IA.
 
 ## Principios
 

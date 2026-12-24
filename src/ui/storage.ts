@@ -1,81 +1,55 @@
-import type { Role } from "../rules/questions";
-import type { Answers, ClassificationResult } from "../rules/types";
+import { PREGUNTAS } from "../rules/questions";
+import type { Respuesta, Respuestas } from "../rules/types";
 
 /**
- * Persistencia solo en el navegador de quien lo usa — sin servidor,
- * sin cuentas. No es la Fase 2 (backend compartido entre varias
- * personas de una organización): esto solo evita que un refresco
- * borre el progreso, y guarda un histórico local de evaluaciones ya
- * completadas para poder consultarlas sin repetir el wizard.
- *
- * `localStorage` puede lanzar (modo privado, cuota agotada, cookies
- * bloqueadas) — cada función va envuelta en try/catch y la app sigue
- * funcionando sin persistencia si eso pasa, solo pierde la memoria
- * entre sesiones.
+ * Las respuestas se guardan solo en este navegador, para poder cerrar
+ * la página y seguir otro día. `localStorage` puede fallar (modo
+ * privado, cuota): entonces todo funciona igual, pero sin memoria.
  */
 
-const PROGRESS_KEY = "ask-ai-act:progress:v1";
-const HISTORY_KEY = "ask-ai-act:history:v1";
-const MAX_HISTORY_ENTRIES = 20;
+const CLAVE = "ask-ai-act:respuestas:v2";
+/** De la versión anterior: otro árbol, con errores ya corregidos. No se pueden aprovechar. */
+const CLAVES_ANTIGUAS = ["ask-ai-act:progress:v1", "ask-ai-act:history:v1"];
 
-export interface Progress {
-  answers: Answers;
-  role: Role | undefined;
-  /** Nombre de empresa/sistema, opcional — solo para identificar la evaluación en el histórico local. No entra en `classify()`. */
-  companyName?: string;
+const POR_ID = new Map(PREGUNTAS.map((p) => [p.id, p]));
+
+/** Descarta lo que no encaje con las preguntas de hoy: así un cambio del árbol no deja respuestas huérfanas. */
+export function sanear(datos: unknown): Respuestas {
+  if (typeof datos !== "object" || datos === null) return {};
+  const limpias: [string, Respuesta][] = [];
+  for (const [clave, valor] of Object.entries(datos)) {
+    const pregunta = POR_ID.get(clave.split("/").at(-1) ?? "");
+    const { marcadas, duda } = (valor ?? {}) as Partial<Respuesta>;
+    if (!pregunta || !Array.isArray(marcadas) || typeof duda !== "boolean") continue;
+    if (!marcadas.every((m) => pregunta.opciones.some((o) => o.id === m))) continue;
+    // En las de elegir una: o una opción, o la duda.
+    if (pregunta.tipo === "una" && marcadas.length !== (duda ? 0 : 1)) continue;
+    limpias.push([clave, { marcadas, duda }]);
+  }
+  return Object.fromEntries(limpias);
 }
 
-export interface HistoryEntry {
-  id: string;
-  date: string; // ISO
-  result: ClassificationResult;
-  role: Role | undefined;
-  companyName?: string;
-}
-
-export function saveProgress(progress: Progress): void {
+export function cargar(): Respuestas {
   try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    for (const antigua of CLAVES_ANTIGUAS) localStorage.removeItem(antigua);
+    return sanear(JSON.parse(localStorage.getItem(CLAVE) ?? "{}"));
   } catch {
-    // Sin persistencia disponible — el wizard sigue funcionando en memoria.
+    return {};
   }
 }
 
-export function loadProgress(): Progress | null {
+export function guardar(respuestas: Respuestas): void {
   try {
-    const raw = localStorage.getItem(PROGRESS_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as Progress;
+    localStorage.setItem(CLAVE, JSON.stringify(respuestas));
   } catch {
-    return null;
+    // Sin memoria disponible: se sigue en esta página.
   }
 }
 
-export function clearProgress(): void {
+export function borrar(): void {
   try {
-    localStorage.removeItem(PROGRESS_KEY);
+    localStorage.removeItem(CLAVE);
   } catch {
-    // no-op
-  }
-}
-
-export function loadHistory(): HistoryEntry[] {
-  try {
-    const raw = localStorage.getItem(HISTORY_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as HistoryEntry[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function addToHistory(entry: HistoryEntry): void {
-  try {
-    const history = loadHistory();
-    history.unshift(entry);
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, MAX_HISTORY_ENTRIES)));
-  } catch {
-    // no-op
+    // Nada que borrar.
   }
 }

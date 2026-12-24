@@ -1,391 +1,510 @@
 import {
-  PROHIBITED_PRACTICE_QUESTIONS,
-  Q_ANEXO_I_O_III,
-  Q_CONTENIDO_ES_TEXTO,
-  Q_CONTENIDO_PUBLICADO,
-  Q_DETECTA_PATRONES,
-  Q_ES_CODIGO_ABIERTO,
-  Q_ES_GPAI,
-  Q_ES_SISTEMA_IA,
-  Q_EXCLUSION_INVESTIGACION_DESARROLLO,
-  Q_EXCLUSION_MILITAR,
-  Q_EXCLUSION_USO_PERSONAL,
-  Q_GENERA_CONTENIDO_SINTETICO,
-  Q_GPAI_RIESGO_SISTEMICO,
-  Q_INFLUYE_MATERIALMENTE,
-  Q_INTERACTUA_CON_PERSONAS,
-  Q_MEJORA_TRABAJO_HUMANO,
+  DETALLES,
+  NOMBRE_USO,
+  Q_ABIERTO,
+  Q_CAMBIO,
+  Q_DEFENSA,
+  Q_ES_IA,
+  Q_FECHA_MODELO,
+  Q_FUNCIONES,
+  Q_GENERAL,
+  Q_INFLUYE,
+  Q_INTERMEDIARIO,
+  Q_ORGANIZACION,
+  Q_PAPEL,
+  Q_PARECE_REAL,
   Q_PERFILADO,
+  Q_PRODUCTO,
+  Q_PROHIBIDO_BIOMETRIA,
+  Q_PROHIBIDO_PERSONAS,
+  Q_REDACTA,
   Q_REVISION_EDITORIAL,
-  Q_TAREA_LIMITADA,
-  Q_TAREA_PREPARATORIA,
-  Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES,
+  Q_SEGURIDAD,
+  Q_SISTEMICO,
+  Q_TAREA_MENOR,
+  Q_TERCEROS,
+  Q_USO_CIVIL,
+  Q_USOS,
+  Q_USOS_SENSIBLES,
 } from "./questions";
-import type { Answer, Answers, ClassificationResult } from "./types";
+import type { Etiqueta, Papel, Paso, Pendiente, Pregunta, Razon, Respuesta, Respuestas, Resultado } from "./types";
 
 /**
- * Árbol de reglas de la Fase 1. Implementa el recorrido descrito en
- * "El Reglamento europeo de IA: por dónde empezar"
- * (miguelordonez.com/blog/reglamento-europeo-ia-que-debe-comprobar-tu-empresa/)
- * y en las guías 1 y 2 de AESIA.
+ * Árbol de reglas: la única pieza que decide. Es puro (sin DOM ni red)
+ * y está contrastado con `sources/reglamento_consolidado_es.txt`.
  *
- * Nota de procedencia sobre el filtro del art. 6.3 (Q_TAREA_LIMITADA,
- * Q_MEJORA_TRABAJO_HUMANO, Q_DETECTA_PATRONES, Q_TAREA_PREPARATORIA,
- * Q_PERFILADO) y sobre las exclusiones de ámbito del art. 2
- * (Q_EXCLUSION_*, Q_ES_CODIGO_ABIERTO): verificadas originalmente
- * contra el texto del Reglamento vía espejo de
- * artificialintelligenceact.eu, ya que EUR-Lex no es accesible por
- * fetch directo (un curl/WebFetch automatizado recibe un challenge de
- * AWS WAF; solo carga con un navegador real ejecutando JavaScript).
- * Desde el 3 de septiembre de 2026 el texto oficial completo (texto
- * original de 2024/1689, sin la consolidación de modificaciones
- * posteriores) vive en `sources/reglamento_ue_2024_1689_es.txt` —
- * verificar contra ese fichero al tocar estas reglas.
+ * Las reglas son generadores: piden una pregunta con `yield` y siguen
+ * con su respuesta. `recorrer()` las ejecuta con lo contestado hasta
+ * ahora y se para en la primera pregunta sin respuesta.
  *
- * Nota de procedencia sobre Q_REVISION_EDITORIAL (excepción del
- * art. 50.4): verificada el 3 de septiembre de 2026 contra fuentes
- * que citan el texto del Reglamento. Matiz importante confirmado:
- * una revisión meramente ortográfica o de formato NO cuenta como
- * revisión editorial a estos efectos, tiene que ser sustantiva y con
- * responsabilidad editorial real. Esta pregunta se añadió tras
- * encontrarse el hueco en una prueba ciega de clasificación (un
- * agente sin contexto del árbol, evaluando el caso de una universidad
- * que redacta artículos institucionales con IA, señaló la excepción
- * que el árbol no tenía).
- *
- * Principio de AGENTS.md: si falta una respuesta, o la respuesta es
- * "no lo sé" en un punto donde eso impide concluir, el resultado es
- * "no_determinado" — nunca una clasificación inventada. "no lo sé" NO
- * es equivalente a "no": una implementación que lo tratara como "no"
- * por defecto violaría ese principio, así que cada rama lo comprueba
- * explícitamente.
+ * Si algo no se sabe, no se supone: la duda va a `pendientes`, lo que
+ * no depende de ella se mantiene, y la etiqueta queda en
+ * «no_determinado» solo cuando la duda impide concluir.
  */
 
-function notDetermined(missingQuestions: string[]): ClassificationResult {
-  return {
-    label: "no_determinado",
-    summary: "No se puede determinar todavía: faltan respuestas.",
-    legalRefs: [],
-    missingQuestions,
-  };
+/** Citas que el plan y el resultado reconocen para explicar una situación concreta. */
+export const REF_CAMBIO = "art. 25.1";
+export const REF_MODELO_ANTERIOR = "art. 111.3";
+
+type Reglas<T> = Generator<Paso, T, Respuesta>;
+
+export interface Evaluacion {
+  /** Un resultado por uso y uno por cada práctica prohibida marcada. */
+  resultados: Resultado[];
+  /** Dudas que no son de un uso concreto, sino de toda la empresa. */
+  pendientes: Pendiente[];
 }
 
-function needsReview(question: { text: string; legalRef: string }): ClassificationResult {
-  return {
-    label: "no_determinado",
-    summary: `No se puede determinar de forma automática: la respuesta a "${question.text}" no está clara y esto necesita revisión manual (posiblemente jurídica).`,
-    legalRefs: [question.legalRef],
-    missingQuestions: [],
-  };
+export interface Recorrido {
+  /** Pasos ya contestados, en orden. */
+  hechos: Paso[];
+  /** La siguiente pregunta; sin ella, hay `evaluacion`. */
+  actual?: Paso;
+  evaluacion?: Evaluacion;
 }
 
-type AbsoluteExclusionResult =
-  | { status: "clear" } // ninguna de las 3 exclusiones absolutas aplica
-  | { status: "excluded"; question: { text: string; legalRef: string } }
-  | { status: "missing"; id: string }
-  | { status: "unclear"; question: { text: string; legalRef: string } };
-
-const ABSOLUTE_EXCLUSION_QUESTIONS = [
-  Q_EXCLUSION_MILITAR,
-  Q_EXCLUSION_INVESTIGACION_DESARROLLO,
-  Q_EXCLUSION_USO_PERSONAL,
-];
-
-/**
- * Las 3 exclusiones absolutas del art. 2 (militar/defensa, I+D antes
- * de mercado, uso personal): si alguna es "sí", el sistema queda
- * fuera del Reglamento sin más preguntas — mismo patrón que las 9
- * prácticas prohibidas del art. 5.
- */
-function evaluateAbsoluteExclusions(answers: Answers): AbsoluteExclusionResult {
-  for (const question of ABSOLUTE_EXCLUSION_QUESTIONS) {
-    if (answers[question.id] === "si") return { status: "excluded", question };
-  }
-  for (const question of ABSOLUTE_EXCLUSION_QUESTIONS) {
-    const answer = answers[question.id];
-    if (answer === undefined) return { status: "missing", id: question.id };
-    if (answer === "no_se") return { status: "unclear", question };
-  }
-  return { status: "clear" };
+export function clavePaso(pregunta: Pregunta, uso?: string): string {
+  return uso ? `${uso}/${pregunta.id}` : pregunta.id;
 }
 
-type ProhibitedResult =
-  | { status: "clear" } // ninguna de las 9 prácticas aplica
-  | { status: "prohibited"; question: { text: string; legalRef: string } }
-  | { status: "missing"; id: string }
-  | { status: "unclear"; question: { text: string; legalRef: string } };
-
-/**
- * Recorre las 9 preguntas de prácticas prohibidas del artículo 5, una
- * a una. Una sola "sí" basta para prohibir el sistema; no hace falta
- * responder al resto para concluir eso.
- */
-function evaluateProhibitedPractices(answers: Answers): ProhibitedResult {
-  for (const question of PROHIBITED_PRACTICE_QUESTIONS) {
-    const answer: Answer | undefined = answers[question.id];
-    if (answer === "si") return { status: "prohibited", question };
-  }
-  for (const question of PROHIBITED_PRACTICE_QUESTIONS) {
-    const answer: Answer | undefined = answers[question.id];
-    if (answer === undefined) return { status: "missing", id: question.id };
-    if (answer === "no_se") return { status: "unclear", question };
-  }
-  return { status: "clear" };
+function paso(pregunta: Pregunta, uso?: string): Paso {
+  return { clave: clavePaso(pregunta, uso), pregunta, uso };
 }
 
-type Filter63Result =
-  | { status: "excludes" } // el filtro excluye de alto riesgo
-  | { status: "includes" } // el sistema sigue siendo de alto riesgo
-  | { status: "missing"; ids: string[] }
-  | { status: "unclear"; question: { text: string; legalRef: string } };
-
-/**
- * Evalúa el filtro del artículo 6.3: un sistema del Anexo III no se
- * considera de alto riesgo si encaja en una de las cuatro tareas
- * limitadas (6.3.a-d) Y no realiza perfilado Y no influye de forma
- * relevante en el resultado final.
- */
-function evaluateFilter63(answers: Answers): Filter63Result {
-  const perfilado: Answer | undefined = answers[Q_PERFILADO.id];
-  const influye: Answer | undefined = answers[Q_INFLUYE_MATERIALMENTE.id];
-
-  if (perfilado === undefined) return { status: "missing", ids: [Q_PERFILADO.id] };
-  if (perfilado === "no_se") return { status: "unclear", question: Q_PERFILADO };
-  if (perfilado === "si") return { status: "includes" };
-
-  if (influye === undefined) return { status: "missing", ids: [Q_INFLUYE_MATERIALMENTE.id] };
-  if (influye === "no_se") return { status: "unclear", question: Q_INFLUYE_MATERIALMENTE };
-  if (influye === "si") return { status: "includes" };
-
-  const tasks = [
-    { q: Q_TAREA_LIMITADA, a: answers[Q_TAREA_LIMITADA.id] },
-    { q: Q_MEJORA_TRABAJO_HUMANO, a: answers[Q_MEJORA_TRABAJO_HUMANO.id] },
-    { q: Q_DETECTA_PATRONES, a: answers[Q_DETECTA_PATRONES.id] },
-    { q: Q_TAREA_PREPARATORIA, a: answers[Q_TAREA_PREPARATORIA.id] },
-  ];
-
-  // Si alguna tarea limitada ya es "sí", el filtro aplica (excluye de
-  // alto riesgo) independientemente de lo que respondan las demás.
-  if (tasks.some((t) => t.a === "si")) return { status: "excludes" };
-
-  const firstUnclear = tasks.find((t) => t.a === "no_se");
-  const allAnswered = tasks.every((t) => t.a !== undefined);
-
-  if (!allAnswered) {
-    const missing = tasks.filter((t) => t.a === undefined).map((t) => t.q.id);
-    if (missing.length > 0) return { status: "missing", ids: missing };
-  }
-  if (firstUnclear) return { status: "unclear", question: firstUnclear.q };
-
-  // Las cuatro son "no": ninguna tarea limitada aplica -> sigue alto riesgo.
-  return { status: "includes" };
+function pendiente(pregunta: Pregunta, uso?: string): Pendiente {
+  const { aclarar, texto, consultar, ref } = pregunta;
+  return { clave: clavePaso(pregunta, uso), texto: aclarar ?? texto, consultar, ref };
 }
 
-type TransparencyResult =
-  | { status: "applies"; questions: { id: string; text: string; legalRef: string }[] }
-  | { status: "none" }
-  | { status: "missing"; id: string }
-  | { status: "unclear"; question: { text: string; legalRef: string } };
+/** Respuesta a una pregunta de elegir una: el id elegido, o undefined si hay duda. */
+function elegida(respuesta: Respuesta): string | undefined {
+  return respuesta.marcadas[0];
+}
 
-/** Marcador de la obligación de divulgación al publicar (art. 50.4) — no es una `Question` real, es una obligación derivada de varias respuestas (`Q_CONTENIDO_PUBLICADO`, `Q_CONTENIDO_ES_TEXTO`, `Q_REVISION_EDITORIAL`). */
-const DIVULGACION_PUBLICACION = {
-  id: "divulgacion_publicacion",
-  text: "art. 50.4 (divulgación al publicar)",
-  legalRef: "art. 50.4",
+function razonesDe(pregunta: Pregunta, respuesta: Respuesta): Razon[] {
+  return pregunta.opciones.flatMap((o) =>
+    o.ref && respuesta.marcadas.includes(o.id) ? [{ texto: o.texto, ref: o.ref }] : [],
+  );
+}
+
+const PAPELES: Record<string, Papel[]> = {
+  ajena: ["responsable"],
+  propia: ["proveedor", "responsable"],
+  venta: ["proveedor"],
+  ambas: ["proveedor", "responsable"],
 };
 
-/**
- * El art. 50 agrupa cuatro obligaciones independientes, cada una con
- * su propio disparador: interactuar con personas (50.1), marcar
- * técnicamente el contenido generado, se publique o no (50.2), y —
- * solo si además se publica — divulgar que es generado por IA (50.4),
- * con dos regímenes de excepción distintos según el tipo de contenido
- * (revisión editorial solo para texto; el Reglamento no ofrece esa
- * excepción para imagen/audio/vídeo, así que ahí el 50.4 se asume
- * aplicable si se publica, sin ofrecer una exención que el texto legal
- * no prevé para ese caso). Y la categorización biométrica o el
- * reconocimiento de emociones expuestos a personas físicas (50.3),
- * independiente de todo lo anterior. Se preguntan por separado porque
- * pueden aplicar varias a la vez y el plan de acción necesita saber
- * cuáles exactamente, no solo si "alguna" aplica.
- */
-function evaluateTransparency(answers: Answers): TransparencyResult {
-  const interactua: Answer | undefined = answers[Q_INTERACTUA_CON_PERSONAS.id];
-  if (interactua === undefined) return { status: "missing", id: Q_INTERACTUA_CON_PERSONAS.id };
-  if (interactua === "no_se") return { status: "unclear", question: Q_INTERACTUA_CON_PERSONAS };
+/** Lo que se va sabiendo de un uso mientras se recorren sus reglas. */
+interface Expediente {
+  uso: string;
+  papeles: Papel[];
+  razones: Razon[];
+  pendientes: Pendiente[];
+  obligaciones: string[];
+}
 
-  const genera: Answer | undefined = answers[Q_GENERA_CONTENIDO_SINTETICO.id];
-  if (genera === undefined) return { status: "missing", id: Q_GENERA_CONTENIDO_SINTETICO.id };
-  if (genera === "no_se") return { status: "unclear", question: Q_GENERA_CONTENIDO_SINTETICO };
+function cerrar(exp: Expediente, etiqueta: Etiqueta): Resultado {
+  return { ...exp, nombre: NOMBRE_USO[exp.uso] ?? exp.uso, etiqueta, obligaciones: [...new Set(exp.obligaciones)] };
+}
 
-  // El 50.4 (divulgación) solo se evalúa si además se publica —
-  // gate independiente del marcado técnico del 50.2.
-  let divulgacionAplica = false;
-  if (genera === "si") {
-    const publicado: Answer | undefined = answers[Q_CONTENIDO_PUBLICADO.id];
-    if (publicado === undefined) return { status: "missing", id: Q_CONTENIDO_PUBLICADO.id };
-    if (publicado === "no_se") return { status: "unclear", question: Q_CONTENIDO_PUBLICADO };
+/** «exento»: está en el Anexo III, pero el art. 6.3 lo saca del alto riesgo. */
+type Riesgo = "alto" | "exento" | "no" | "duda";
 
-    if (publicado === "si") {
-      divulgacionAplica = true; // por defecto aplica; solo el texto tiene excepción posible
-      const esTexto: Answer | undefined = answers[Q_CONTENIDO_ES_TEXTO.id];
-      if (esTexto === undefined) return { status: "missing", id: Q_CONTENIDO_ES_TEXTO.id };
-      if (esTexto === "no_se") return { status: "unclear", question: Q_CONTENIDO_ES_TEXTO };
+const esAnexoIII = (ref: string) => ref.startsWith("Anexo III");
+const esInfraestructura = (ref: string) => ref === "Anexo III, punto 2";
 
-      if (esTexto === "si") {
-        // Excepción de revisión editorial: solo existe para texto.
-        const revision: Answer | undefined = answers[Q_REVISION_EDITORIAL.id];
-        if (revision === undefined) return { status: "missing", id: Q_REVISION_EDITORIAL.id };
-        if (revision === "no_se") return { status: "unclear", question: Q_REVISION_EDITORIAL };
-        if (revision === "si") divulgacionAplica = false; // excepción del 50.4: no hace falta divulgarlo
-      }
-      // esTexto === "no" (imagen/audio/vídeo): no se ofrece excepción de revisión
-      // editorial — no existe para este tipo de contenido en el texto legal.
-    }
+/** Anexo III con el filtro del art. 6.3. */
+function* riesgoAnexoIII(exp: Expediente, detalle: Pregunta): Reglas<Riesgo> {
+  const respuesta = yield paso(detalle, exp.uso);
+  const razones = razonesDe(detalle, respuesta);
+  const enAnexo = razones.some((r) => esAnexoIII(r.ref));
+  exp.razones.push(...razones);
+  // Lo no marcado sigue en duda aunque lo marcado ya baste para concluir.
+  if (respuesta.duda) exp.pendientes.push(pendiente(detalle, exp.uso));
+  if (respuesta.marcadas.includes("protegidos")) {
+    exp.razones.push({
+      texto: "Es una lectura prudente: la edad y el sexo pueden contar como rasgos protegidos",
+      ref: "Anexo III, punto 1.b",
+    });
+  }
+  if (!enAnexo) return respuesta.duda ? "duda" : "no";
+
+  const perfilado = elegida(yield paso(Q_PERFILADO, exp.uso));
+  if (perfilado === "si") {
+    exp.razones.push({ texto: "Elabora perfiles de personas, así que siempre es de alto riesgo", ref: "art. 6.3" });
+    return "alto";
+  }
+  if (!perfilado) {
+    exp.pendientes.push(pendiente(Q_PERFILADO, exp.uso));
+    return "duda";
   }
 
-  const biometriaEmociones: Answer | undefined = answers[Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES.id];
-  if (biometriaEmociones === undefined) return { status: "missing", id: Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES.id };
-  if (biometriaEmociones === "no_se") return { status: "unclear", question: Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES };
+  const influye = elegida(yield paso(Q_INFLUYE, exp.uso));
+  if (influye === "si") {
+    // Lectura prudente (ver ADR 0002): el art. 6.3 puede leerse como que
+    // basta con cumplir una de las cuatro condiciones, aunque influya.
+    exp.razones.push({
+      texto:
+        "Pesa en la decisión final. Es una lectura prudente: si solo hiciera una tarea menor, un abogado podría defender que no es de alto riesgo",
+      ref: "art. 6.3",
+    });
+    return "alto";
+  }
+  if (!influye) {
+    exp.pendientes.push(pendiente(Q_INFLUYE, exp.uso));
+    return "duda";
+  }
 
-  const applicable = [
-    interactua === "si" ? Q_INTERACTUA_CON_PERSONAS : null,
-    genera === "si" ? Q_GENERA_CONTENIDO_SINTETICO : null,
-    divulgacionAplica ? DIVULGACION_PUBLICACION : null,
-    biometriaEmociones === "si" ? Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES : null,
-  ].filter((q): q is typeof Q_INTERACTUA_CON_PERSONAS => q !== null);
+  const tareas = yield paso(Q_TAREA_MENOR, exp.uso);
+  if (tareas.marcadas.length > 0) {
+    exp.razones.push(...razonesDe(Q_TAREA_MENOR, tareas));
+    if (exp.papeles.includes("proveedor")) exp.obligaciones.push("documentar_exclusion");
+    else if (exp.papeles.includes("responsable")) exp.obligaciones.push("pedir_evaluacion");
+    return respuesta.duda ? "duda" : "exento";
+  }
+  if (tareas.duda) {
+    exp.pendientes.push(pendiente(Q_TAREA_MENOR, exp.uso));
+    return "duda";
+  }
+  exp.razones.push({ texto: "No encaja en ninguna de las cuatro tareas menores que quedan fuera", ref: "art. 6.3" });
+  return "alto";
+}
 
-  if (applicable.length === 0) return { status: "none" };
-  return { status: "applies", questions: applicable };
+/** Anexo I: condiciones acumulativas del art. 6.1. El filtro del 6.3 no le alcanza. */
+function* riesgoAnexoI(exp: Expediente): Reglas<Riesgo> {
+  const producto = yield paso(Q_PRODUCTO, exp.uso);
+  if (producto.marcadas.length === 0 && !producto.duda) return "no";
+  const dudas = producto.duda ? [pendiente(Q_PRODUCTO, exp.uso)] : [];
+  let seguro = producto.marcadas.length > 0;
+
+  for (const pregunta of [Q_SEGURIDAD, Q_TERCEROS]) {
+    const respuesta = elegida(yield paso(pregunta, exp.uso));
+    if (respuesta === "no") {
+      exp.razones.push({
+        texto:
+          pregunta === Q_SEGURIDAD
+            ? "La seguridad del producto no depende de esta IA"
+            : "El producto no necesita la aprobación de un organismo independiente",
+        ref: pregunta.ref,
+      });
+      return "no";
+    }
+    if (!respuesta) {
+      dudas.push(pendiente(pregunta, exp.uso));
+      seguro = false;
+    }
+  }
+  exp.razones.push(...razonesDe(Q_PRODUCTO, producto));
+  exp.pendientes.push(...dudas);
+  return seguro ? "alto" : "duda";
+}
+
+function obligacionesAltoRiesgo(papeles: Papel[], refs: string[]): string[] {
+  const anexoIII = refs.some(esAnexoIII);
+  const decideSobrePersonas = refs.some((r) => esAnexoIII(r) && !esInfraestructura(r));
+
+  const ids: string[] = [];
+  if (papeles.includes("proveedor")) {
+    ids.push("riesgos", "datos", "documentacion", "eventos", "instrucciones", "diseno_supervision", "precision");
+    ids.push("calidad", "conformidad", ...(anexoIII ? ["registro_ue"] : []), "vigilancia");
+  }
+  if (papeles.includes("responsable")) {
+    ids.push("usar_bien", "supervision", "datos_entrada", "vigilar_uso", "guardar_registros", "avisar_plantilla");
+    ids.push(...(decideSobrePersonas ? ["avisar_afectados", "explicar"] : []), "proteccion_datos");
+  }
+  if (papeles.includes("importador")) ids.push("importar");
+  if (papeles.includes("distribuidor")) ids.push("distribuir");
+  if (papeles.includes("representante")) ids.push("representar");
+  return ids;
 }
 
 /**
- * El art. 2.12 excluye del Reglamento a los sistemas de código
- * abierto SALVO que acaben siendo de alto riesgo — por eso esta nota
- * solo se añade a resultados que no son alto riesgo ni uso prohibido
- * (ahí la exclusión nunca aplica). No se resuelve del todo aquí: los
- * matices exactos (sobre todo para modelos GPAI open-source, que
- * tienen su propio carve-out parcial) necesitan revisión manual —
- * ver la nota de procedencia al principio del fichero.
+ * Art. 50: 50.1 y 50.2 obligan al proveedor; 50.3 y 50.4, a quien usa
+ * el sistema. Se suma al alto riesgo (art. 50.6). A quien solo cuenta
+ * como proveedor por el art. 25.1 le tocan las obligaciones del art. 16,
+ * que no incluyen las del 50: siguen siendo de quien la creó (`laCrea`).
  */
-function withOpenSourceNote(result: ClassificationResult, codigoAbierto: Answer): ClassificationResult {
-  if (codigoAbierto !== "si") return result;
-  return {
-    ...result,
-    summary: `${result.summary} (Es de código abierto: el art. 2.12 puede eximirte total o parcialmente de estas obligaciones — tiene matices distintos si es un modelo GPAI, este árbol no los resuelve del todo; confírmalo.)`,
+function* transparencia(exp: Expediente, laCrea: boolean): Reglas<{ aplica: boolean; duda: boolean }> {
+  const ids: string[] = [];
+  const dudas: Pendiente[] = [];
+  const toca = (id: string, texto: string, ref: string) => {
+    ids.push(id);
+    exp.razones.push({ texto, ref });
   };
+
+  if (laCrea) {
+    let hace: string[] = [];
+    if (exp.uso === "informar") {
+      hace = ["genera"]; // Lo dice la propia tarjeta.
+    } else {
+      const pregunta = exp.uso === "chatbot" ? Q_REDACTA : Q_FUNCIONES;
+      const respuesta = yield paso(pregunta, exp.uso);
+      if (pregunta === Q_REDACTA) hace = ["habla", ...(elegida(respuesta) === "si" ? ["genera"] : [])];
+      else hace = respuesta.marcadas;
+      if (respuesta.duda) dudas.push(pendiente(pregunta, exp.uso));
+    }
+    if (hace.includes("habla")) toca("avisar_ia", "Conversa directamente con la gente", "art. 50.1");
+    if (hace.includes("genera")) toca("marcar_contenido", "Crea textos, imágenes, audio o vídeo", "art. 50.2");
+  }
+
+  if (exp.papeles.includes("responsable")) {
+    if (exp.uso === "imagenes") {
+      const real = elegida(yield paso(Q_PARECE_REAL, exp.uso));
+      if (real === "si") toca("avisar_ultrafalsificacion", "Lo que creáis puede parecer auténtico", "art. 50.4");
+      if (!real) dudas.push(pendiente(Q_PARECE_REAL, exp.uso));
+    }
+    if (exp.uso === "informar") {
+      const revision = elegida(yield paso(Q_REVISION_EDITORIAL, exp.uso));
+      if (revision === "no") toca("avisar_texto", "Se publica sin que nadie lo revise y responda", "art. 50.4");
+      if (!revision) dudas.push(pendiente(Q_REVISION_EDITORIAL, exp.uso));
+    }
+    // Sale del detalle de biometría: emociones y agrupar por rasgos.
+    const expuestas = ["art. 50.3", "Anexo III, punto 1.b", "Anexo III, punto 1.c"];
+    if (exp.razones.some((r) => expuestas.includes(r.ref))) ids.push("avisar_biometria");
+    if (exp.uso === "chatbot" && !exp.papeles.includes("proveedor")) exp.obligaciones.push("comprobar_chatbot");
+  }
+
+  exp.obligaciones.push(...ids);
+  exp.pendientes.push(...dudas);
+  return { aplica: ids.length > 0, duda: dudas.length > 0 };
 }
 
-export function classify(answers: Answers): ClassificationResult {
-  const exclusion = evaluateAbsoluteExclusions(answers);
-  if (exclusion.status === "missing") return notDetermined([exclusion.id]);
-  if (exclusion.status === "unclear") return needsReview(exclusion.question);
-  if (exclusion.status === "excluded") {
-    return {
-      label: "fuera_de_ambito",
-      summary: `Fuera del ámbito del Reglamento de IA: "${exclusion.question.text}"`,
-      legalRefs: [exclusion.question.legalRef],
-    };
+function* clasificarModelo(exp: Expediente): Reglas<Resultado> {
+  exp.papeles = ["proveedor"];
+  const general = elegida(yield paso(Q_GENERAL, exp.uso));
+  if (general === "no") {
+    // El art. 4 obliga a quien ofrece o usa sistemas, no modelos sueltos.
+    exp.razones.push({
+      texto: "El modelo hace una sola tarea. Si lo usáis dentro de un programa, marcad también ese uso",
+      ref: "art. 3.63",
+    });
+    return cerrar(exp, "sin_obligaciones_especificas");
+  }
+  if (!general) {
+    exp.pendientes.push(pendiente(Q_GENERAL, exp.uso));
+    return cerrar(exp, "no_determinado");
   }
 
-  const codigoAbierto: Answer | undefined = answers[Q_ES_CODIGO_ABIERTO.id];
-  if (codigoAbierto === undefined) return notDetermined([Q_ES_CODIGO_ABIERTO.id]);
-  if (codigoAbierto === "no_se") return needsReview(Q_ES_CODIGO_ABIERTO);
-
-  const esSistemaIA = answers[Q_ES_SISTEMA_IA.id];
-  if (esSistemaIA === undefined) return notDetermined([Q_ES_SISTEMA_IA.id]);
-  if (esSistemaIA === "no_se") return needsReview(Q_ES_SISTEMA_IA);
-  if (esSistemaIA === "no") {
-    return {
-      label: "fuera_de_ambito",
-      summary: "Fuera del ámbito del Reglamento de IA.",
-      legalRefs: [Q_ES_SISTEMA_IA.legalRef],
-    };
+  exp.razones.push({ texto: "Publicáis un modelo que sirve para muchas tareas", ref: "art. 3.63" });
+  const fecha = elegida(yield paso(Q_FECHA_MODELO, exp.uso));
+  if (fecha === "sin_publicar") {
+    exp.razones.push({
+      texto:
+        "Todavía no está publicado. Las obligaciones empiezan el día que lo publiquéis: repetid esto antes. Si va a ser de los más potentes, hay que avisar ya a la Comisión Europea",
+      ref: "arts. 2.8 y 52.1",
+    });
+    return cerrar(exp, "fuera_de_ambito");
   }
-
-  const prohibido = evaluateProhibitedPractices(answers);
-  if (prohibido.status === "missing") return notDetermined([prohibido.id]);
-  if (prohibido.status === "unclear") return needsReview(prohibido.question);
-  if (prohibido.status === "prohibited") {
-    return {
-      label: "uso_prohibido",
-      summary: `Uso prohibido: "${prohibido.question.text}" — no puede clasificarse como sistema de alto riesgo, no puede comercializarse ni ponerse en servicio, salvo excepción expresa del propio Reglamento.`,
-      legalRefs: [prohibido.question.legalRef],
-    };
+  if (fecha === "antes") {
+    exp.razones.push({ texto: "Se publicó antes del 2 de agosto de 2025: hay más plazo", ref: REF_MODELO_ANTERIOR });
   }
+  if (!fecha) exp.pendientes.push(pendiente(Q_FECHA_MODELO, exp.uso));
 
-  const esGPAI = answers[Q_ES_GPAI.id];
-  if (esGPAI === undefined) return notDetermined([Q_ES_GPAI.id]);
-  if (esGPAI === "no_se") return needsReview(Q_ES_GPAI);
-  if (esGPAI === "si") {
-    const riesgoSistemico = answers[Q_GPAI_RIESGO_SISTEMICO.id];
-    if (riesgoSistemico === undefined) return notDetermined([Q_GPAI_RIESGO_SISTEMICO.id]);
-    if (riesgoSistemico === "no_se") return needsReview(Q_GPAI_RIESGO_SISTEMICO);
-    const result: ClassificationResult =
-      riesgoSistemico === "si"
-        ? {
-            label: "modelo_uso_general",
-            summary:
-              "Modelo de IA de uso general con riesgo sistémico: obligaciones adicionales de evaluación y mitigación de riesgos, ciberseguridad y notificación de incidentes, además de las obligaciones base de todo proveedor de GPAI.",
-            legalRefs: ["art. 51", "art. 55"],
-          }
-        : {
-            label: "modelo_uso_general",
-            summary:
-              "Modelo de IA de uso general (GPAI): documentación técnica del modelo, información para quienes lo integren, política de derechos de autor y resumen del contenido de entrenamiento.",
-            legalRefs: ["art. 53"],
-          };
-    return withOpenSourceNote(result, codigoAbierto);
+  const sistemico = elegida(yield paso(Q_SISTEMICO, exp.uso));
+  let abierto: string | undefined = "no";
+  if (sistemico !== "si") {
+    abierto = elegida(yield paso(Q_ABIERTO, exp.uso));
+    if (!abierto) exp.pendientes.push(pendiente(Q_ABIERTO, exp.uso));
   }
+  if (!sistemico) exp.pendientes.push(pendiente(Q_SISTEMICO, exp.uso));
 
-  const anexoIoIII = answers[Q_ANEXO_I_O_III.id];
-  if (anexoIoIII === undefined) return notDetermined([Q_ANEXO_I_O_III.id]);
-  if (anexoIoIII === "no_se") return needsReview(Q_ANEXO_I_O_III);
+  if (abierto === "si") {
+    exp.razones.push({
+      texto: sistemico
+        ? "Al ser abierto, os libráis de dos de las cuatro obligaciones"
+        : "Al ser abierto, os libraríais de dos de las cuatro obligaciones, salvo que sea de los más potentes",
+      ref: "art. 53.2",
+    });
+  }
+  // Con la exención en duda, estas dos quedan en pendientes y no se dan por seguras.
+  if (abierto === "no") exp.obligaciones.push("modelo_documentacion", "modelo_integradores");
+  exp.obligaciones.push("modelo_autor", "modelo_resumen");
+  if (sistemico === "si") {
+    exp.razones.push({ texto: "Es de los más potentes: riesgo sistémico", ref: "art. 51" });
+    exp.obligaciones.push("modelo_notificar", "modelo_sistemico");
+  }
+  return cerrar(exp, "modelo_uso_general");
+}
 
-  if (anexoIoIII === "si") {
-    const filtro = evaluateFilter63(answers);
-    if (filtro.status === "missing") return notDetermined(filtro.ids);
-    if (filtro.status === "unclear") return needsReview(filtro.question);
-    if (filtro.status === "includes") {
-      return {
-        label: "alto_riesgo",
-        summary: "Sistema de alto riesgo.",
-        legalRefs: ["Anexo I / Anexo III"],
-      };
+function* clasificarUso(uso: string): Reglas<Resultado> {
+  const exp: Expediente = { uso, papeles: [], razones: [], pendientes: [], obligaciones: [] };
+
+  if (uso === "modelo") return yield* clasificarModelo(exp);
+
+  if (uso === "otro") {
+    const esIA = elegida(yield paso(Q_ES_IA, uso));
+    if (esIA === "no") {
+      exp.razones.push({ texto: "Solo sigue reglas fijas escritas por personas", ref: "art. 3.1" });
+      return cerrar(exp, "fuera_de_ambito");
     }
-    // filtro.status === "excludes": comprobar transparencia igualmente
+    if (!esIA) {
+      exp.pendientes.push(pendiente(Q_ES_IA, uso));
+      return cerrar(exp, "no_determinado");
+    }
   }
 
-  const transparencia = evaluateTransparency(answers);
-  if (transparencia.status === "missing") return notDetermined([transparencia.id]);
-  if (transparencia.status === "unclear") return needsReview(transparencia.question);
-  if (transparencia.status === "applies") {
-    const refs = transparencia.questions.map((q) => q.legalRef);
-    const OBLIGATION_TEXT: Record<string, string> = {
-      [Q_INTERACTUA_CON_PERSONAS.id]: "informar de la interacción con una IA",
-      [Q_GENERA_CONTENIDO_SINTETICO.id]: "marcar técnicamente el contenido generado o manipulado",
-      [DIVULGACION_PUBLICACION.id]: "divulgar al público que el contenido es generado por IA",
-      [Q_TRANSPARENCIA_BIOMETRICA_EMOCIONES.id]:
-        "informar del funcionamiento a las personas expuestas a la categorización biométrica o el reconocimiento de emociones",
-    };
-    const obligations = transparencia.questions.map((q) => OBLIGATION_TEXT[q.id] ?? q.text).join(" y ");
-    return withOpenSourceNote(
-      {
-        label: "obligaciones_transparencia",
-        summary: `No es de alto riesgo, pero tiene obligaciones de transparencia: ${obligations}.`,
-        legalRefs: refs,
-      },
-      codigoAbierto,
-    );
+  const origen = elegida(yield paso(Q_PAPEL, uso));
+  if (origen === "desarrollo") {
+    exp.razones.push({
+      texto:
+        "Está en desarrollo o es solo para investigar. Si la probáis con gente real o le dais otro uso, repetid esto",
+      ref: "arts. 2.6 y 2.8",
+    });
+    return cerrar(exp, "fuera_de_ambito");
+  }
+  if (origen === "intermediario") {
+    const respuesta = yield paso(Q_INTERMEDIARIO, uso);
+    exp.papeles = respuesta.marcadas as Papel[];
+    if (respuesta.duda || exp.papeles.length === 0) exp.pendientes.push(pendiente(Q_INTERMEDIARIO, uso));
+  } else if (origen) {
+    exp.papeles = PAPELES[origen] ?? [];
+  } else {
+    exp.pendientes.push(pendiente(Q_PAPEL, uso));
   }
 
-  return withOpenSourceNote(
-    {
-      label: "sin_obligaciones_especificas",
-      summary:
-        "No es de alto riesgo ni tiene obligaciones específicas de transparencia identificadas en este árbol. Comprueba igualmente las obligaciones generales de alfabetización en IA (art. 4).",
-      legalRefs: ["art. 4"],
-    },
-    codigoAbierto,
+  const detalle = DETALLES[uso];
+  let riesgo: Riesgo = "no";
+  if (uso === "producto") riesgo = yield* riesgoAnexoI(exp);
+  else if (detalle) riesgo = yield* riesgoAnexoIII(exp, detalle);
+
+  const refs = exp.razones.map((r) => r.ref);
+  // Alto riesgo solo por la sección B del Anexo I: del Reglamento, casi nada más se le aplica (art. 2.2).
+  if (riesgo === "alto" && uso === "producto" && !refs.includes("Anexo I, sección A")) {
+    exp.obligaciones.push("norma_sectorial");
+    return cerrar(exp, "alto_riesgo");
+  }
+
+  const laCrea = exp.papeles.includes("proveedor");
+  // Art. 25.1: cambiar el uso, la marca o modificarla a fondo convierte en proveedor a quien la usa, importa o revende.
+  const puedeCambiarla = exp.papeles.some((p) => p !== "proveedor" && p !== "representante");
+  if (riesgo === "alto" && puedeCambiarla && !laCrea) {
+    const cambio = elegida(yield paso(Q_CAMBIO, uso));
+    if (cambio === "no") {
+      exp.papeles = ["proveedor", ...exp.papeles];
+      exp.razones.push({
+        texto:
+          "Al darle un uso para el que no se hizo, ponerle vuestra marca o modificarla a fondo, la ley os trata como si la hubierais fabricado: por eso hay tantas tareas",
+        ref: REF_CAMBIO,
+      });
+      if (origen === "ajena") exp.obligaciones.push("cambiar_herramienta");
+    }
+    if (!cambio) exp.pendientes.push(pendiente(Q_CAMBIO, uso));
+  }
+
+  const usaOProvee = exp.papeles.includes("proveedor") || exp.papeles.includes("responsable");
+  if (usaOProvee) exp.obligaciones.push("formacion");
+  const avisos = yield* transparencia(exp, laCrea);
+  if (riesgo === "alto") {
+    if (exp.papeles.length > 0) exp.obligaciones.push(...obligacionesAltoRiesgo(exp.papeles, refs));
+    return cerrar(exp, "alto_riesgo");
+  }
+  const papelEnDuda = exp.pendientes.some((p) => p.clave === clavePaso(Q_INTERMEDIARIO, uso));
+  if (riesgo === "duda" || exp.papeles.length === 0 || papelEnDuda) return cerrar(exp, "no_determinado");
+  if (riesgo === "exento" && exp.papeles.includes("proveedor")) return cerrar(exp, "exencion_justificada");
+  if (avisos.aplica) return cerrar(exp, "obligaciones_transparencia");
+  return cerrar(exp, avisos.duda ? "no_determinado" : "sin_obligaciones_especificas");
+}
+
+/**
+ * Art. 2.3: solo queda fuera lo exclusivamente militar o de seguridad
+ * nacional. Si hay más usos se añaden a `usos` y se evalúan como los demás.
+ */
+function* clasificarDefensa(usos: string[], pendientes: Pendiente[]): Reglas<Resultado | undefined> {
+  const uso = "defensa";
+  const exp: Expediente = { uso, papeles: [], razones: [], pendientes: [], obligaciones: [] };
+  const soloDefensa = elegida(yield paso(Q_DEFENSA, uso));
+  if (soloDefensa === "si") {
+    exp.razones.push({ texto: "Es exclusivamente para defensa o seguridad nacional", ref: "art. 2.3" });
+    return cerrar(exp, "fuera_de_ambito");
+  }
+  if (!soloDefensa) {
+    exp.pendientes.push(pendiente(Q_DEFENSA, uso));
+    return cerrar(exp, "no_determinado");
+  }
+
+  const civiles = yield paso(Q_USO_CIVIL, uso);
+  if (civiles.marcadas.length === 0) {
+    exp.pendientes.push(pendiente(Q_USO_CIVIL, uso));
+    return cerrar(exp, "no_determinado");
+  }
+  usos.push(...civiles.marcadas.filter((u) => !usos.includes(u)));
+  if (civiles.duda) pendientes.push(pendiente(Q_USO_CIVIL, uso));
+  return undefined;
+}
+
+/** Cada práctica marcada es un resultado propio: manda sobre el resto. */
+function prohibidas(pregunta: Pregunta, respuesta: Respuesta): Resultado[] {
+  return pregunta.opciones
+    .filter((o) => respuesta.marcadas.includes(o.id))
+    .map((o) => ({
+      uso: `prohibido_${o.id}`,
+      nombre: o.texto,
+      etiqueta: "uso_prohibido",
+      papeles: [],
+      razones: [{ texto: "Es una práctica prohibida en toda la Unión Europea", ref: o.ref ?? pregunta.ref }],
+      pendientes: [],
+      obligaciones: ["parar"],
+    }));
+}
+
+/** Art. 27 y registro del sector público: dependen de qué organización sois. */
+function* sectorPublico(resultados: Resultado[], pendientes: Pendiente[]): Reglas<void> {
+  const afectados = resultados.filter(
+    (r) =>
+      r.etiqueta === "alto_riesgo" &&
+      r.papeles.includes("responsable") &&
+      r.razones.some((z) => esAnexoIII(z.ref) && !esInfraestructura(z.ref)),
   );
+  if (afectados.length === 0) return;
+
+  const tipo = elegida(yield paso(Q_ORGANIZACION));
+  if (!tipo) pendientes.push(pendiente(Q_ORGANIZACION));
+  for (const r of afectados) {
+    const creditoOSeguros = r.razones.some((z) => ["Anexo III, punto 5.b", "Anexo III, punto 5.c"].includes(z.ref));
+    if (creditoOSeguros || tipo === "publica" || tipo === "servicio_publico") r.obligaciones.push("impacto_derechos");
+    if (tipo === "publica") r.obligaciones.push("registro_publico");
+  }
+}
+
+function* evaluarEmpresa(): Reglas<Evaluacion> {
+  const pendientes: Pendiente[] = [];
+  const usos: string[] = [];
+  for (const pregunta of [Q_USOS, Q_USOS_SENSIBLES]) {
+    const respuesta = yield paso(pregunta);
+    // En el orden de la lista, no en el que se marcaron.
+    usos.push(...pregunta.opciones.map((o) => o.id).filter((id) => respuesta.marcadas.includes(id)));
+    if (respuesta.duda) pendientes.push(pendiente(pregunta));
+  }
+
+  const resultados: Resultado[] = [];
+  // `usos` puede crecer dentro del bucle: la defensa, que va la última, añade sus usos civiles.
+  for (const uso of usos) {
+    const r = uso === "defensa" ? yield* clasificarDefensa(usos, pendientes) : yield* clasificarUso(uso);
+    if (r) resultados.push(r);
+  }
+
+  // Si nada entra en el Reglamento, el art. 5 tampoco se aplica.
+  if (pendientes.length > 0 || resultados.some((r) => r.etiqueta !== "fuera_de_ambito")) {
+    for (const pregunta of [Q_PROHIBIDO_PERSONAS, Q_PROHIBIDO_BIOMETRIA]) {
+      const respuesta = yield paso(pregunta);
+      resultados.push(...prohibidas(pregunta, respuesta));
+      if (respuesta.duda) pendientes.push(pendiente(pregunta));
+    }
+  }
+
+  yield* sectorPublico(resultados, pendientes);
+  return { resultados, pendientes };
+}
+
+export function recorrer(respuestas: Respuestas): Recorrido {
+  const hechos: Paso[] = [];
+  const reglas = evaluarEmpresa();
+  let turno = reglas.next();
+  while (!turno.done) {
+    const respuesta = respuestas[turno.value.clave];
+    if (!respuesta) return { hechos, actual: turno.value };
+    hechos.push(turno.value);
+    turno = reglas.next(respuesta);
+  }
+  return { hechos, evaluacion: turno.value };
 }

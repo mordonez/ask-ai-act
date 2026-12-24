@@ -1,37 +1,42 @@
-import type { ActionPlan } from "./actionPlan";
-import type { ClassificationResult } from "./types";
+import type { Plan } from "./actionPlan";
 
-/**
- * Convierte un resultado + plan de acción en un CSV importable a
- * Google Sheets/Excel, con las mismas columnas que el checklist
- * manual que ya se usaba antes de tener el clasificador: una fila
- * por obligación, lista para que alguien la copie a su propio
- * seguimiento (Fase 2 no existe todavía — esto no sustituye el
- * seguimiento, solo evita rellenarlo a mano desde cero).
- */
+/** El plan como tabla para Excel o Google Sheets, con columnas para repartir y seguir el trabajo. */
 
-const CSV_HEADER = ["Tipo", "Descripción", "Guía", "Estado", "Responsable", "Evidencia"];
+const CABECERA = [
+  "Tipo",
+  "Qué hacer",
+  "Cómo",
+  "Uso de IA",
+  "Base legal",
+  "Desde",
+  "Estado",
+  "Responsable",
+  "Evidencia",
+];
 
-function escapeCsvField(value: string): string {
-  if (/[",\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
+function campo(valor: string): string {
+  return /[",;\n]/.test(valor) ? `"${valor.replace(/"/g, '""')}"` : valor;
 }
 
-function row(fields: string[]): string {
-  return fields.map(escapeCsvField).join(",");
-}
-
-export function buildCsv(result: ClassificationResult, plan: ActionPlan): string {
-  const lines: string[] = [row(CSV_HEADER)];
-
-  lines.push(row(["Resultado", result.summary, result.legalRefs.join(" / "), "", "", ""]));
-  lines.push(row(["Próxima acción", plan.nextAction, plan.deadlineNote ?? "", "", "", ""]));
-
-  for (const item of plan.items) {
-    lines.push(row(["Obligación", item.obligation, item.guide, "Pendiente", "", ""]));
-  }
-
-  return lines.join("\r\n") + "\r\n";
+export function buildCsv(plan: Plan): string {
+  const tareas = (tipo: string, lista: Plan["ahora"]) =>
+    lista.map((t) => [tipo, t.titulo, t.como, t.usos.join("; "), t.ref, t.desde, "Pendiente", "", ""]);
+  const filas = [
+    CABECERA,
+    ...tareas("Obligación", [...plan.ahora, ...plan.despues]),
+    ...tareas("Consejo", plan.consejos),
+    ...plan.pendientes.map((p) => [
+      "Por aclarar",
+      p.texto,
+      p.consultar,
+      p.usoNombre ?? "",
+      p.ref,
+      "",
+      "Pendiente",
+      "",
+      "",
+    ]),
+  ];
+  // El BOM hace que Excel lea bien las tildes; el punto y coma es su separador en español.
+  return `\uFEFF${filas.map((f) => f.map(campo).join(";")).join("\r\n")}\r\n`;
 }

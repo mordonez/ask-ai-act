@@ -14,7 +14,7 @@
     "deploy": "npm run build && wrangler pages deploy dist --project-name=ask-ai-act"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@fontsource-variable/source-serif-4": "^5.3.2",
     "typescript": "^5.6.0",
